@@ -1,16 +1,75 @@
 let authService = require('../services/auth.service.js')
 
-let handleSignup = async (req,res)=>{
-    let result = await authService.signupService(req.body,res)
-    if(!result.status){
-        res.status(400).json({
-            msg:"Something went wrong"
+let handleSignup = async (req,res,next)=>{
+    try {
+        let result = await authService.signupService(req.body)
+        res.status(200).json({
+            msg:"User Registered Successfully",
+            username:result.username
         })
-        return 
     }
-    res.status(200).json({
-        msg:"User Registered Successfully"
-    })
+    catch (err){
+        next(err)
+    }
 }
 
-module.exports ={handleSignup}
+let handleLogin = async (req,res,next)=>{
+    try{
+        let result = await authService.loginService(req.body)
+        res.cookie("refreshToken", result.refreshtoken, {
+            httpOnly: true,
+            secure: true,
+            sameSite: "strict",
+        });
+
+        res.status(200).json({
+            msg:"User Registered Successfully",
+            token:result.accesstoken
+        })
+    }
+    catch(err){
+        next(err)
+    }
+}
+
+let handleUpdate = async (req,res,next)=>{
+    try{
+        await authService.updateService(req.body,req.user.id)
+        res.status(200).json({
+            status:true,
+            msg:"Profile Updated Successfully"
+        })
+    }
+    catch(err){
+        next(err)
+    }
+}
+
+let handleDelete = async (req,res,next)=>{
+    try{
+        await authService.deleteService(req.user.id)
+        res.status(200).json({
+            status:true,
+            msg:"Profile Deleted Successfully"
+        })
+    }
+    catch(err){
+        next(err)
+    }
+}
+
+let handleProfile = async (req,res,next)=>{
+    try{
+        let data = await authService.profileService(req.user.id)
+        res.status(200).json({
+            status:true,
+            result:data
+        })    
+    }
+    catch(err){
+        console.log("Yaha pe aaya tha")
+        next(err)
+    }
+}
+
+module.exports ={handleSignup,handleLogin,handleUpdate,handleDelete,handleProfile}

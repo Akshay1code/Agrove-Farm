@@ -1,19 +1,53 @@
 let Users = require('../models/users.model')
 let bcrypt = require('bcrypt')
+let jwt = require('./jwt.service')
+const AppError = require("../utils/AppError");
+
 let signupService = async (data)=>{
     try{
         data.password = bcrypt.hashSync(data.password,10)
         data.username = `${data.nickname}_${Math.floor(1000 + Math.random()*9000)}`
         const users = new Users(data);
         await users.save()
-        return {status :true}
+        return {status :true, username:data.username}
     }
-
     catch(err){
-        console.log(err);
-        return{status:false,err:err.stack}
+        if (err.code === 11000) {
+            throw new AppError("User already exists", 409);
+        }
+        throw new AppError("Unable to create user", 500);
     }
-
 }
 
-module.exports = {signupService}
+let loginService = async (data)=>{
+    let {username,password} = data
+    let user = await Users.findOne({username:username})
+    if(!user){
+        throw new AppError("Username not found",400)
+    }
+    if(!bcrypt.compareSync(password,user.password)){
+        throw new AppError("Passowrd Incorrect",400)
+    }
+    let payload =  jwt.createTokens(user._id)
+    return payload
+}
+
+let updateService = async (data,id)=>{
+    console.log("Jii")
+    if(! /^\$2[aby]?\$\d{2}\$/.test(data.password)){
+        data.password= bcrypt.hashSync(data.password,10)
+    }
+    await Users.updateOne({_id:id},set=data)
+    return
+}
+
+let deleteService = async (id)=>{
+    await Users.deleteOne({_id:id})
+    return
+}
+
+let profileService = async (id)=>{
+    return await Users.findById(id)   
+}
+
+module.exports = {signupService,loginService,updateService,deleteService,profileService}
