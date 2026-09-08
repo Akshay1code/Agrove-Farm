@@ -3,7 +3,9 @@ const router = express.Router()
 
 
 let auth = require('./auth.routes.js')
+let farm = require('./farm.routes.js')
 
 router.use('/auth',auth)
+router.use('/details',farm)
 
 module.exports = router;
