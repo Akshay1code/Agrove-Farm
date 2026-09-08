@@ -15,7 +15,8 @@ const userSchema = new mongoose.Schema({
     email: String,
     password: String,
     age: Number,
-});
+    },{timestamps: true}
+);
 
 const Users = mongoose.model("Users", userSchema);
 
