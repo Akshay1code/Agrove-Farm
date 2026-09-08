@@ -1,4 +1,6 @@
 let Users = require('../models/users.model')
+let OTP = require('../models/otp.model')
+let sendOTPEmail = require('./email.service.js')
 let bcrypt = require('bcrypt')
 let jwt = require('./jwt.service')
 const AppError = require("../utils/AppError");
@@ -37,7 +39,7 @@ let updateService = async (data,id)=>{
     if(! /^\$2[aby]?\$\d{2}\$/.test(data.password)){
         data.password= bcrypt.hashSync(data.password,10)
     }
-    await Users.updateOne({_id:id},set=data)
+    await Users.updateOne({_id:id},{$set:data})
     return
 }
 
@@ -50,4 +52,29 @@ let profileService = async (id)=>{
     return await Users.findById(id)   
 }
 
-module.exports = {signupService,loginService,updateService,deleteService,profileService}
+let otpCreateService= async (req)=>{
+    let {email}=req.body
+    let data = {
+        email:email,
+        otp:Math.floor(100000 + Math.random()*900000),
+        expiresAt:Date.now()+5*60*1000
+    }
+    await OTP.updateOne({email},{$set:data},{upsert:true})
+    sendOTPEmail(data)
+}
+
+let verifyOtpService = async (req)=>{
+    let {email,otp} = req.body
+    let data = await OTP.findOne({email:email})
+    console.log(data)
+    if(Date.now() > data.expiresAt){
+        await OTP.deleteOne({email:email})
+        throw new AppError("OTP Expired Please Try Again",410)
+    }
+    if(data.otp !== otp){
+         throw new AppError("OTP doesn't Match",401)
+    }
+    await OTP.deleteOne({email:email})  
+}
+
+module.exports = {signupService,loginService,updateService,deleteService,profileService,otpCreateService,verifyOtpService}

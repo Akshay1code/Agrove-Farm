@@ -72,4 +72,30 @@ let handleProfile = async (req,res,next)=>{
     }
 }
 
-module.exports ={handleSignup,handleLogin,handleUpdate,handleDelete,handleProfile}
+let handleOtpCreate = async (req,res,next)=>{
+    try{
+        await authService.otpCreateService(req)
+        res.status(200).json({
+            status:true,
+            msg:"Email Sent Successfully"
+        })
+    }
+    catch(err){
+        next(err)
+    }
+}
+
+let handleVerifyOtp = async (req,res,next)=>{
+    try{
+        let result = await authService.verifyOtpService(req)
+        res.status(200).json({
+            status:true,
+            msg:"OTP Verfied Successfully"
+        })
+    }
+    catch(err){
+        next(err)
+    }
+}
+
+module.exports ={handleSignup,handleLogin,handleUpdate,handleDelete,handleProfile,handleOtpCreate,handleVerifyOtp}
