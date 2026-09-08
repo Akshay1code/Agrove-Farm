@@ -14,6 +14,7 @@ let signupService = async (data)=>{
         return {status :true, username:data.username}
     }
     catch(err){
+        console.log("SIGNUP ERROR:", err)   // add this line temporarily
         if (err.code === 11000) {
             throw new AppError("User already exists", 409);
         }
