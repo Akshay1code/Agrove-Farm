@@ -1,21 +1,33 @@
 import { NavLink } from 'react-router-dom';
 import {
   ArrowRight,
+<<<<<<< HEAD
+=======
   Bell,
+>>>>>>> d9c7b1e51c795a08789266aeaa8994795ce50eea
   CirclePlay,
   ClipboardList,
   Droplet,
   Leaf,
+<<<<<<< HEAD
+  LogIn,
+  MapPin,
+  Satellite,
+  ShieldCheck,
+=======
   MapPin,
   Satellite,
   Search,
   ShieldCheck,
   Sun,
+>>>>>>> d9c7b1e51c795a08789266aeaa8994795ce50eea
   HelpCircle,
   Zap,
 } from 'lucide-react';
 import '../styles/landing.css';
 
+<<<<<<< HEAD
+=======
 const NAV = [
   { to: '/', label: 'Home' },
   { to: '/dashboard', label: 'Dashboard' },
@@ -24,6 +36,7 @@ const NAV = [
   { to: '/advisory', label: 'Advisory' },
 ];
 
+>>>>>>> d9c7b1e51c795a08789266aeaa8994795ce50eea
 const HERO_STATS = [
   { value: '2.4M+', label: 'Monitored Hectares' },
   { value: '31%', label: 'Avg. Irrigation Savings' },
@@ -59,6 +72,31 @@ const HERO_IMG =
 export default function Landing() {
   return (
     <div className="lp">
+<<<<<<< HEAD
+      <header className="lp__nav">
+        <NavLink to="/" className="lp__brand" aria-label="Agrove home">
+          <span className="lp__brandmark">
+            <Leaf size={17} strokeWidth={2.25} />
+          </span>
+          <span className="lp__wordmark">Agrove</span>
+        </NavLink>
+
+        <nav className="lp__minimal-nav" aria-label="Main navigation">
+          <NavLink to="/" end className="lp__home-link">
+            Home
+          </NavLink>
+          <NavLink to="/auth" className="lp__signin">
+            <LogIn size={15} strokeWidth={2.2} />
+            Sign in
+          </NavLink>
+        </nav>
+      </header>
+
+      <section className="hero">
+        <div className="hero__orb hero__orb--one" aria-hidden="true" />
+        <div className="hero__orb hero__orb--two" aria-hidden="true" />
+
+=======
       {/* ------------------------------ top nav ------------------------------ */}
       <header className="lp__nav">
         <span className="lp__spec">
@@ -111,6 +149,7 @@ export default function Landing() {
 
       {/* -------------------------------- hero ------------------------------- */}
       <section className="hero">
+>>>>>>> d9c7b1e51c795a08789266aeaa8994795ce50eea
         <div className="hero__inner">
           <div className="hero__copy">
             <span className="hero__badge">
@@ -134,7 +173,11 @@ export default function Landing() {
             </p>
 
             <div className="hero__cta">
+<<<<<<< HEAD
+              <NavLink to="/auth" className="ag-btn ag-btn--primary hero__btn">
+=======
               <NavLink to="/dashboard" className="ag-btn ag-btn--primary hero__btn">
+>>>>>>> d9c7b1e51c795a08789266aeaa8994795ce50eea
                 Get Started Free
                 <ArrowRight size={17} strokeWidth={2.2} />
               </NavLink>
@@ -154,9 +197,15 @@ export default function Landing() {
             </dl>
           </div>
 
+<<<<<<< HEAD
+          <div className="hero__visual">
+            <div className="mock">
+              <div className="mock__shine" aria-hidden="true" />
+=======
           {/* floating console mock */}
           <div className="hero__visual">
             <div className="mock">
+>>>>>>> d9c7b1e51c795a08789266aeaa8994795ce50eea
               <div className="mock__chrome">
                 <span className="mock__brand">
                   <Leaf size={11} strokeWidth={2.2} />
@@ -174,6 +223,10 @@ export default function Landing() {
 
               <figure className="mock__map">
                 <img src={HERO_IMG} alt="Aerial view of monitored crop parcels" />
+<<<<<<< HEAD
+                <div className="mock__scanline" aria-hidden="true" />
+=======
+>>>>>>> d9c7b1e51c795a08789266aeaa8994795ce50eea
                 <span className="mock__chip mock__chip--tl">
                   <Satellite size={12} strokeWidth={2} />
                   Sentinel-2 Live Pass
@@ -249,7 +302,10 @@ export default function Landing() {
         </div>
       </section>
 
+<<<<<<< HEAD
+=======
       {/* ------------------------------ features ----------------------------- */}
+>>>>>>> d9c7b1e51c795a08789266aeaa8994795ce50eea
       <section className="fs">
         <div className="fs__head">
           <div>
@@ -263,8 +319,13 @@ export default function Landing() {
         </div>
 
         <div className="fs__grid">
+<<<<<<< HEAD
+          {FEATURES.map(({ Icon, title, body }, index) => (
+            <article key={title} className="fcard" style={{ '--card-delay': `${index * 90}ms` }}>
+=======
           {FEATURES.map(({ Icon, title, body }) => (
             <article key={title} className="fcard">
+>>>>>>> d9c7b1e51c795a08789266aeaa8994795ce50eea
               <span className="fcard__icon">
                 <Icon size={19} strokeWidth={1.9} />
               </span>
@@ -278,7 +339,10 @@ export default function Landing() {
   );
 }
 
+<<<<<<< HEAD
+=======
 /** small wrapper so the play glyph keeps its own stroke weight */
+>>>>>>> d9c7b1e51c795a08789266aeaa8994795ce50eea
 function CirclePlayIcon() {
   return <CirclePlay size={17} strokeWidth={1.9} />;
 }
