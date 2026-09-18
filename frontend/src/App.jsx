@@ -5,10 +5,7 @@ import Dashboard from './pages/dashboard';
 import MyFields from './pages/myfields';
 import Records from './pages/records';
 import Advisory from './pages/advisory';
-<<<<<<< HEAD
 import Auth from './pages/auth';
-=======
->>>>>>> d9c7b1e51c795a08789266aeaa8994795ce50eea
 
 export default function App() {
   return (
@@ -16,10 +13,7 @@ export default function App() {
       <Routes>
         {/* Landing page has its own top navigation */}
         <Route path="/" element={<Landing />} />
-<<<<<<< HEAD
         <Route path="/auth" element={<Auth />} />
-=======
->>>>>>> d9c7b1e51c795a08789266aeaa8994795ce50eea
 
         {/* Dashboard and related pages are wrapped in the Layout shell */}
         <Route
