@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
+
 import Landing from './pages/landing';
 import Layout from './pages/layout';
 import Dashboard from './pages/dashboard';
@@ -11,11 +12,14 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Landing page has its own top navigation */}
+        {/* Landing page */}
         <Route path="/" element={<Landing />} />
         <Route path="/auth" element={<Auth />} />
 
-        {/* Dashboard and related pages are wrapped in the Layout shell */}
+        {/* Authentication */}
+        <Route path="/auth" element={<Auth />} />
+
+        {/* Dashboard and related pages */}
         <Route
           element={
             <Layout>
@@ -28,6 +32,14 @@ export default function App() {
           <Route path="/activities" element={<Records />} />
           <Route path="/advisory" element={<Advisory />} />
         </Route>
+
+        {/* Error pages */}
+        <Route path="/401" element={<ErrorPages code={401} />} />
+        <Route path="/404" element={<ErrorPages code={404} />} />
+        <Route path="/500" element={<ErrorPages code={500} />} />
+
+        {/* Any unknown URL → 404 */}
+        <Route path="*" element={<ErrorPages code={404} />} />
       </Routes>
     </BrowserRouter>
   );

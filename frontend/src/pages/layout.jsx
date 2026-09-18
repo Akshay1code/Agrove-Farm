@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import {
   Bell,
+  Leaf,
   CalendarCheck,
   CircleUserRound,
   ClipboardPen,
@@ -54,11 +55,11 @@ export default function Layout({ children }) {
     <div className="shell">
       <aside className="sb">
         <div className="sb__brand">
-          <span className="sb__brandnote">
-            Brand logo. - Primary color: #134e39 - Font: plusJakartaSans
-          </span>
-          <span className="sb__wordmark">Agrove</span>
-        </div>
+         <span className="sb__brandmark" aria-hidden="true">
+           <Leaf size={18} strokeWidth={2.2} />
+         </span>
+        <span className="sb__wordmark">Agrove</span>
+       </div>
 
         <nav className="sb__nav">
           <NavSection title="Farm Operations" items={FARM_OPS} />
