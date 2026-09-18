@@ -6,15 +6,14 @@ import {
   CirclePlay,
   ClipboardList,
   Droplet,
+  HelpCircle,
   Leaf,
   LogIn,
   MapPin,
-  Menu,
   Satellite,
   Search,
   ShieldCheck,
   Sun,
-  X,
   Zap,
 } from 'lucide-react';
 
@@ -65,7 +64,7 @@ export default function Landing() {
 
   return (
     <div className="lp">
-      {/* Navigation */}
+      {/* ------------------------------ Top Nav ------------------------------ */}
       <header className="lp__nav">
         <NavLink to="/" className="lp__brand" aria-label="Agrove home">
           <span className="lp__brandmark">
@@ -74,20 +73,22 @@ export default function Landing() {
           <span className="lp__wordmark">Agrove</span>
         </NavLink>
 
-        <nav className="lp__links" aria-label="Main navigation">
-          {NAV.map(({ to, label }) => (
-            <NavLink
-              key={label}
-              to={to}
-              end={to === '/'}
-              className={({ isActive }) =>
-                isActive ? 'lp__link lp__link--active' : 'lp__link'
-              }
-            >
-              {label}
-            </NavLink>
-          ))}
-        </nav>
+        <div className="lp__navcenter">
+          <nav className="lp__links" aria-label="Main navigation">
+            {NAV.map(({ to, label }) => (
+              <NavLink
+                key={label}
+                to={to}
+                end={to === '/'}
+                className={({ isActive }) =>
+                  isActive ? 'lp__link lp__link--active' : 'lp__link'
+                }
+              >
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
 
         <div className="lp__navright">
           <label className="lp__search ag-search">
@@ -111,58 +112,19 @@ export default function Landing() {
             <Bell size={18} strokeWidth={1.9} />
           </button>
 
+          <div className="lp__user">
+            <span className="lp__avatar">Prot</span>
+            <span className="lp__username">Thomas</span>
+          </div>
+
           <NavLink to="/auth" className="lp__signin">
             <LogIn size={15} strokeWidth={2.2} />
             Sign in
           </NavLink>
-
-          <button
-            className="lp__toggle"
-            type="button"
-            onClick={() => setMobileNavOpen((prev) => !prev)}
-            aria-label="Toggle mobile menu"
-            aria-expanded={mobileNavOpen}
-          >
-            {mobileNavOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
         </div>
       </header>
 
-      {/* Mobile navigation drawer */}
-      {mobileNavOpen && (
-        <div className="lp__mobiledrawer" aria-label="Mobile navigation">
-          <nav className="lp__mobilelinks">
-            {NAV.map(({ to, label }) => (
-              <NavLink
-                key={label}
-                to={to}
-                end={to === '/'}
-                onClick={() => setMobileNavOpen(false)}
-                className={({ isActive }) =>
-                  isActive ? 'lp__mobilelink lp__mobilelink--active' : 'lp__mobilelink'
-                }
-              >
-                {label}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="lp__mobilerow">
-            <label className="lp__search lp__mobilesearch ag-search">
-              <Search size={16} strokeWidth={2} />
-              <input type="search" placeholder="Search..." />
-            </label>
-            <div className="lp__weather lp__mobileweather">
-              <Sun size={17} strokeWidth={1.9} />
-              <span>
-                <strong>24°C</strong>
-                <small>Clear</small>
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Hero */}
+      {/* -------------------------------- Hero Section ------------------------------- */}
       <section className="hero">
         <div className="hero__orb hero__orb--one" aria-hidden="true" />
         <div className="hero__orb hero__orb--two" aria-hidden="true" />
@@ -189,10 +151,7 @@ export default function Landing() {
             </p>
 
             <div className="hero__cta">
-              <NavLink
-                to="/auth"
-                className="ag-btn ag-btn--primary hero__btn"
-              >
+              <NavLink to="/auth" className="ag-btn ag-btn--primary hero__btn">
                 Get Started Free
                 <ArrowRight size={17} strokeWidth={2.2} />
               </NavLink>
@@ -216,11 +175,9 @@ export default function Landing() {
             </dl>
           </div>
 
-          {/* Dashboard Preview */}
           <div className="hero__visual">
             <div className="mock">
               <div className="mock__shine" aria-hidden="true" />
-
               <div className="mock__chrome">
                 <span className="mock__brand">
                   <Leaf size={11} strokeWidth={2.2} />
@@ -238,13 +195,8 @@ export default function Landing() {
               </div>
 
               <figure className="mock__map">
-                <img
-                  src={HERO_IMG}
-                  alt="Aerial view of monitored crop parcels"
-                />
-
+                <img src={HERO_IMG} alt="Aerial view of monitored crop parcels" />
                 <div className="mock__scanline" aria-hidden="true" />
-
                 <span className="mock__chip mock__chip--tl">
                   <Satellite size={12} strokeWidth={2} />
                   Field Monitoring
@@ -331,7 +283,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Features */}
+      {/* ------------------------------ Features Section ----------------------------- */}
       <section className="fs">
         <div className="fs__head">
           <div>
@@ -367,4 +319,9 @@ export default function Landing() {
       </section>
     </div>
   );
+}
+
+/** small wrapper so the play glyph keeps its own stroke weight */
+function CirclePlayIcon() {
+  return <CirclePlay size={17} strokeWidth={1.9} />;
 }

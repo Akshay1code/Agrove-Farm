@@ -8,14 +8,13 @@ import Records from './pages/records';
 import Advisory from './pages/advisory';
 import Auth from './pages/auth';
 
-import ErrorPages from './components/ErrorPages';
-
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
         {/* Landing page */}
         <Route path="/" element={<Landing />} />
+        <Route path="/auth" element={<Auth />} />
 
         {/* Authentication */}
         <Route path="/auth" element={<Auth />} />

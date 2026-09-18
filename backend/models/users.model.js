@@ -15,6 +15,10 @@ const userSchema = new mongoose.Schema({
     email: String,
     password: String,
     age: Number,
+    dashboardTaskLimit: {
+        type: Number,
+        default: 5
+    },
     },{timestamps: true}
 );
 
