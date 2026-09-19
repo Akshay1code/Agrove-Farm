@@ -1,9 +1,10 @@
-let Users = require('../models/users.model')
-let OTP = require('../models/otp.model')
+let Users = require('../../models/users.model.js')
+let OTP = require('../../models/otp.model.js')
 let sendOTPEmail = require('./email.service.js')
 let bcrypt = require('bcrypt')
-let jwt = require('./jwt.service')
-const AppError = require("../utils/AppError");
+let jwt = require('./jwt.service.js')
+const AppError = require("../../utils/AppError.js");
+let session = require('./session.service.js')
 
 let signupService = async (data)=>{
     try{
@@ -22,8 +23,8 @@ let signupService = async (data)=>{
     }
 }
 
-let loginService = async (data)=>{
-    let {username,password} = data
+let loginService = async (req)=>{
+    let {username,password} = req.body
     let user = await Users.findOne({username:username})
     if(!user){
         throw new AppError("Username not found",400)
@@ -31,12 +32,18 @@ let loginService = async (data)=>{
     if(!bcrypt.compareSync(password,user.password)){
         throw new AppError("Passowrd Incorrect",400)
     }
-    let payload =  jwt.createTokens(user._id)
-    return payload
+    
+    req.body._id = user._id
+    const session_id = await session.createSessionId(req)
+    let payload =  jwt.createTokens(user._id,session_id)
+    req.headers.refreshToken = payload.refreshtoken
+    req.headers.session_id = session_id
+    await session.createSessionId(req)
+    return payload;
+
 }
 
 let updateService = async (data,id)=>{
-    console.log("Jii")
     if(! /^\$2[aby]?\$\d{2}\$/.test(data.password)){
         data.password= bcrypt.hashSync(data.password,10)
     }
@@ -78,4 +85,8 @@ let verifyOtpService = async (req)=>{
     await OTP.deleteOne({email:email})  
 }
 
-module.exports = {signupService,loginService,updateService,deleteService,profileService,otpCreateService,verifyOtpService}
+let logoutService = async (req)=>{
+    await session.deleteSessionId(req.user.session_id)
+}
+
+module.exports = {signupService,loginService,updateService,deleteService,profileService,otpCreateService,verifyOtpService,logoutService}

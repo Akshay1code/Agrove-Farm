@@ -10,5 +10,6 @@ routes.post('/update',authMiddleware,authController.handleUpdate)
 routes.delete('/delete',authMiddleware,authController.handleDelete)
 routes.post('/create-otp',authController.handleOtpCreate)
 routes.post('/verify-otp',authController.handleVerifyOtp)
+routes.post('/logout',authMiddleware,authController.handleLogout)
 
 module.exports = routes;

@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
-
+import ErrorPages from './components/ErrorPages';
 import Landing from './pages/landing';
 import Layout from './pages/layout';
 import Dashboard from './pages/dashboard';
