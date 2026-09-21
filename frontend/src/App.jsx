@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
+
 import ErrorPages from './components/ErrorPages';
 import Landing from './pages/landing';
 import Layout from './pages/layout';
@@ -7,6 +8,7 @@ import MyFields from './pages/myfields';
 import Records from './pages/records';
 import Advisory from './pages/advisory';
 import Auth from './pages/auth';
+import ForgotUsername from './pages/forgot-username';
 
 export default function App() {
   return (
@@ -14,10 +16,13 @@ export default function App() {
       <Routes>
         {/* Landing page */}
         <Route path="/" element={<Landing />} />
-        <Route path="/auth" element={<Auth />} />
 
         {/* Authentication */}
         <Route path="/auth" element={<Auth />} />
+        <Route
+          path="/forgot-username"
+          element={<ForgotUsername />}
+        />
 
         {/* Dashboard and related pages */}
         <Route

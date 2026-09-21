@@ -1,0 +1,19 @@
+/* ==========================================================================
+   Agrove authentication palette
+   Scoped to auth + forgot-username only — imported by auth.css and
+   forgot-username.css. Does not touch the global tokens in index.css,
+   so dashboard / landing / other pages are unaffected.
+   ========================================================================== */
+
+:root {
+  --agrove-bg: #f5f9ee;
+  --agrove-surface: #ffffff;
+  --agrove-light-green: #e8f3dc;
+  --agrove-soft-green: #ddeed3;
+  --agrove-primary: #4caf50;
+  --agrove-dark-green: #176b2c;
+  --agrove-deep-green: #0b5d24;
+  --agrove-text: #172117;
+  --agrove-muted: #667366;
+  --agrove-border: #dce7d8;
+}
