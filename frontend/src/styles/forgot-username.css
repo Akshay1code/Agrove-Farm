@@ -1,0 +1,514 @@
+/* ==========================================================================
+   Forgot Username — guided recovery flow + Agrove Pass identity card
+   ========================================================================== */
+
+@import './agrove-theme.css';
+
+.fu {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  background: var(--agrove-bg);
+}
+
+.fu__card {
+  position: relative;
+  width: min(460px, 100%);
+  padding: 40px 38px 34px;
+  background: var(--agrove-surface);
+  border: 1px solid var(--agrove-border);
+  border-radius: 22px;
+  box-shadow: 0 24px 70px rgba(11, 93, 36, 0.1);
+  animation: fu-fade-in 380ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes fu-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.fu__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--agrove-muted);
+  font-size: 12px;
+  font-weight: 600;
+  transition: color 0.16s ease, transform 0.16s ease;
+}
+
+.fu__back:hover {
+  color: var(--agrove-dark-green);
+  transform: translateX(-2px);
+}
+
+.fu__panel {
+  margin-top: 26px;
+  text-align: center;
+}
+
+.fu__icon-badge {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 18px;
+  border-radius: 14px;
+  background: var(--agrove-light-green);
+  color: var(--agrove-dark-green);
+}
+
+.fu__icon-badge--sm {
+  width: 38px;
+  height: 38px;
+  margin: 0 auto 14px;
+}
+
+.fu__icon-badge--warn {
+  background: #fdeedd;
+  color: #a4571b;
+}
+
+.fu__icon-badge--spin svg {
+  animation: fu-spin 900ms linear infinite;
+}
+
+@keyframes fu-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.fu__panel h1 {
+  color: var(--agrove-text);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.fu__panel > p {
+  margin-top: 10px;
+  color: var(--agrove-muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.fu__primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  width: 100%;
+  margin-top: 24px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--agrove-dark-green);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 8px 20px rgba(11, 93, 36, 0.18);
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.fu__primary:hover {
+  background: var(--agrove-deep-green);
+  transform: translateY(-1px);
+}
+
+.fu__primary:active {
+  transform: scale(0.98);
+}
+
+.fu__ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  width: 100%;
+  padding: 0 20px;
+  border: 1px solid var(--agrove-border);
+  border-radius: 999px;
+  background: var(--agrove-surface);
+  color: var(--agrove-text);
+  font-size: 12px;
+  font-weight: 700;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.fu__ghost:hover {
+  background: var(--agrove-light-green);
+  border-color: var(--agrove-primary);
+}
+
+.fu__ghost--link {
+  text-decoration: none;
+}
+
+/* ----------------------------- Questionnaire ---------------------------- */
+
+.fu__progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.fu__progress-label {
+  color: var(--agrove-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.fu__progress-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.fu__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--agrove-border);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.fu__dot.is-active {
+  background: var(--agrove-primary);
+  transform: scale(1.3);
+}
+
+.fu__dot.is-done {
+  background: var(--agrove-dark-green);
+}
+
+.fu__question-viewport {
+  position: relative;
+  margin-top: 18px;
+  overflow: hidden;
+}
+
+.fu__question {
+  text-align: left;
+  animation: fu-slide-in-forward 380ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.fu__question--back {
+  animation-name: fu-slide-in-back;
+}
+
+@keyframes fu-slide-in-forward {
+  from {
+    opacity: 0;
+    transform: translateX(28px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes fu-slide-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-28px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.fu__question .fu__icon-badge {
+  margin: 0 0 14px;
+}
+
+.fu__field {
+  display: block;
+}
+
+.fu__field > span {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--agrove-text);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.fu__field input {
+  width: 100%;
+  height: 47px;
+  padding: 0 14px;
+  border: 1px solid var(--agrove-border);
+  border-radius: 12px;
+  background: var(--agrove-light-green);
+  color: var(--agrove-text);
+  font-size: 13px;
+  outline: 0;
+  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.fu__field input::placeholder {
+  color: var(--agrove-muted);
+}
+
+.fu__field input:focus {
+  background: var(--agrove-surface);
+  border-color: var(--agrove-primary);
+  box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.18);
+}
+
+.fu__error-text {
+  margin-top: 8px;
+  color: #b3261e;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.fu__nav {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.fu__nav .fu__ghost,
+.fu__nav .fu__primary {
+  margin-top: 0;
+}
+
+/* ------------------------------- Verifying ------------------------------- */
+
+.fu__panel--verifying {
+  padding: 12px 0 6px;
+}
+
+/* -------------------------------- Success -------------------------------- */
+
+.fu__result-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--agrove-light-green);
+  color: var(--agrove-dark-green);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.fu__pass {
+  position: relative;
+  margin-top: 24px;
+  padding: 22px 22px 18px;
+  border: 1px solid var(--agrove-border);
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--agrove-light-green) 0%, var(--agrove-surface) 55%);
+  box-shadow: 0 16px 40px rgba(11, 93, 36, 0.1);
+  text-align: left;
+  overflow: hidden;
+}
+
+.fu__pass::before {
+  content: '';
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(76, 175, 80, 0.14), transparent 70%);
+  pointer-events: none;
+}
+
+.fu__pass-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fu__pass-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--agrove-deep-green);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.fu__pass-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--agrove-surface);
+  border: 1px solid var(--agrove-border);
+  color: var(--agrove-primary);
+  font-size: 9.5px;
+  font-weight: 800;
+}
+
+.fu__pass-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.fu__pass-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--agrove-surface);
+  border: 1px solid var(--agrove-border);
+  color: var(--agrove-dark-green);
+}
+
+.fu__pass-identity div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fu__pass-identity strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--agrove-text);
+  font-size: 14.5px;
+  font-weight: 800;
+}
+
+.fu__pass-nickname {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--agrove-light-green);
+  color: var(--agrove-dark-green);
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.fu__pass-identity span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--agrove-muted);
+  font-size: 11px;
+}
+
+.fu__pass-divider {
+  height: 1px;
+  margin: 18px 0;
+  background: var(--agrove-border);
+}
+
+.fu__pass-username > span {
+  display: block;
+  color: var(--agrove-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.fu__pass-username-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.fu__pass-username-row strong {
+  color: var(--agrove-deep-green);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  word-break: break-all;
+}
+
+.fu__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--agrove-dark-green);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  transition: background 0.16s ease;
+}
+
+.fu__copy:hover {
+  background: var(--agrove-deep-green);
+}
+
+.fu__pass-footer {
+  color: var(--agrove-muted);
+  font-size: 10.5px;
+  text-align: center;
+}
+
+.fu__success-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.fu__success-actions .fu__primary,
+.fu__success-actions .fu__ghost {
+  margin-top: 0;
+}
+
+/* -------------------------------- Error ---------------------------------- */
+
+.fu__panel--error .fu__success-actions {
+  margin-top: 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fu__card,
+  .fu__question,
+  .fu__icon-badge--spin svg {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .fu {
+    padding: 0;
+  }
+
+  .fu__card {
+    width: 100%;
+    min-height: 100vh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 30px 22px 34px;
+  }
+}

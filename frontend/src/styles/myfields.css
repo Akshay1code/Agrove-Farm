@@ -1,0 +1,431 @@
+/* ============================== my fields =============================== */
+
+.mf {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+/* -------------------------------- header -------------------------------- */
+
+.mf__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 32px;
+    padding: 4px 2px 0;
+}
+
+.mf__eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--green-600);
+}
+
+.mf__eyebrow span {
+    color: var(--ink-300);
+}
+
+.mf__eyebrow em {
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: var(--ink-400);
+}
+
+.mf__title {
+    margin-top: 8px;
+    font-size: 34px;
+}
+
+.mf__headright {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: none;
+}
+
+.mf__acres {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 46px;
+    padding: 0 16px;
+    border-radius: var(--r-md);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-500);
+}
+
+.mf__acres svg {
+    color: var(--green-600);
+}
+
+.mf__acres strong {
+    font-weight: 700;
+    color: var(--green-900);
+}
+
+.mf__add {
+    height: 46px;
+    padding: 0 20px;
+}
+
+/* ------------------------------ filter bar ------------------------------ */
+
+.mf__bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+}
+
+.mf__search {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+}
+
+.mf__tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+}
+
+.mf__tab {
+    padding: 10px 17px;
+    border-radius: var(--r-md);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-500);
+    transition: background 0.16s ease, color 0.16s ease;
+}
+
+.mf__tab:hover {
+    background: var(--surface-muted);
+    color: var(--ink-800);
+}
+
+.mf__tab[aria-pressed='true'] {
+    background: var(--green-800);
+    color: #fff;
+}
+
+/* -------------------------------- grid ---------------------------------- */
+
+.mf__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.mf__empty {
+    grid-column: 1 / -1;
+    padding: 44px 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--ink-400);
+}
+
+.fcd {
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+    transition: box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.fcd:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+}
+
+/* card image */
+.fcd__figure {
+    position: relative;
+    border-radius: var(--r-md);
+    overflow: hidden;
+    aspect-ratio: 16 / 9.4;
+    background: var(--surface-sunken);
+}
+
+.fcd__figure img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.fcd__status {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: var(--r-pill);
+    font-size: 11px;
+    font-weight: 700;
+    backdrop-filter: blur(4px);
+}
+
+.fcd__status i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex: none;
+}
+
+.fcd__status--green {
+    background: var(--green-300);
+    color: var(--green-900);
+}
+
+.fcd__status--amber {
+    background: var(--amber-bg);
+    color: #b3261e;
+}
+
+.fcd__status--grey {
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--ink-800);
+}
+
+.fcd__id {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: rgba(16, 37, 28, 0.62);
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #fff;
+    backdrop-filter: blur(3px);
+}
+
+.fcd__acres {
+    position: absolute;
+    right: 12px;
+    bottom: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+
+.fcd__acres strong {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+/* card body */
+.fcd__body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 14px 4px 2px;
+}
+
+.fcd__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.fcd__name {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--green-900);
+}
+
+.fcd__tools {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+}
+
+.fcd__tools button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--r-sm);
+    color: var(--ink-400);
+    transition: background 0.16s ease, color 0.16s ease;
+}
+
+.fcd__tools button:hover {
+    background: var(--surface-muted);
+    color: var(--green-800);
+}
+
+.fcd__del:hover {
+    background: var(--red-bg) !important;
+    color: var(--red-500) !important;
+}
+
+.fcd__meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-500);
+}
+
+.fcd__meta strong {
+    font-weight: 700;
+    color: var(--green-700);
+}
+
+.fcd__meta span {
+    color: var(--ink-300);
+}
+
+/* stats strip */
+.fcd__stats {
+    display: flex;
+    align-items: stretch;
+    gap: 14px;
+    margin-top: 14px;
+    padding: 13px 15px;
+    border-radius: var(--r-md);
+    background: var(--surface-muted);
+    border: 1px solid var(--line-soft);
+}
+
+.fstat {
+    flex: 1;
+    min-width: 0;
+}
+
+.fcd__statdiv {
+    width: 1px;
+    background: var(--line);
+}
+
+.fstat__label {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ink-400);
+}
+
+.fstat__value {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    margin-top: 5px;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    color: var(--green-900);
+}
+
+.fstat__value--warn {
+    color: var(--red-500);
+}
+
+.fstat__note {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 10.5px;
+    font-style: normal;
+    font-weight: 700;
+    color: var(--green-600);
+}
+
+.fstat__note--warn {
+    color: var(--red-500);
+}
+
+.fstat__note--plain {
+    font-weight: 600;
+    color: var(--ink-400);
+}
+
+/* card footer */
+.fcd__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line-soft);
+}
+
+.fcd__telemetry {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-400);
+}
+
+.fcd__telemetry--warn {
+    color: var(--red-500);
+}
+
+.fcd__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex: none;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--green-800);
+}
+
+.fcd__link:hover {
+    color: var(--green-600);
+}
+
+/* ------------------------------ responsive ------------------------------ */
+
+@media (max-width: 1440px) {
+    .mf__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1180px) {
+    .mf__bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .mf__tabs {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 860px) {
+    .mf__head {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+    }
+
+    .mf__grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
