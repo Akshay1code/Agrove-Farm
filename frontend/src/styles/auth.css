@@ -136,7 +136,11 @@
 .auth__info {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(165deg, var(--agrove-bg) 0%, var(--agrove-soft-green) 100%);
+  background: linear-gradient(
+    165deg,
+    var(--agrove-bg) 0%,
+    var(--agrove-soft-green) 100%
+  );
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -150,7 +154,11 @@
   width: 300px;
   height: 300px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(76, 175, 80, 0.12), transparent 70%);
+  background: radial-gradient(
+    circle,
+    rgba(76, 175, 80, 0.12),
+    transparent 70%
+  );
   pointer-events: none;
 }
 
@@ -159,6 +167,7 @@
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -246,7 +255,10 @@
   border-radius: var(--r-md);
   background: var(--agrove-light-green);
   color: var(--agrove-muted);
-  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .auth__input:focus-within {
@@ -316,7 +328,9 @@
   font-weight: 800;
   letter-spacing: 0.01em;
   box-shadow: 0 12px 26px rgba(11, 93, 36, 0.2);
-  transition: background 0.18s ease, transform 0.18s ease;
+  transition:
+    background 0.18s ease,
+    transform 0.18s ease;
 }
 
 .auth__submit:hover {

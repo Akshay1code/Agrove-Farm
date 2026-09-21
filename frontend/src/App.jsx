@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
+
 import ErrorPages from './components/ErrorPages';
 import Landing from './pages/landing';
 import Layout from './pages/layout';
@@ -15,11 +16,13 @@ export default function App() {
       <Routes>
         {/* Landing page */}
         <Route path="/" element={<Landing />} />
-        <Route path="/auth" element={<Auth />} />
 
         {/* Authentication */}
         <Route path="/auth" element={<Auth />} />
-        <Route path="/forgot-username" element={<ForgotUsername />} />
+        <Route
+          path="/forgot-username"
+          element={<ForgotUsername />}
+        />
 
         {/* Dashboard and related pages */}
         <Route

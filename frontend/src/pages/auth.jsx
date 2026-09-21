@@ -22,23 +22,27 @@ const LOGIN_FEATURES = [
   {
     icon: MapPinned,
     title: 'Precision Field Tracking',
-    description: 'Geo-mapped acres, crop rotation logs and seed dosage calculators.',
+    description:
+      'Geo-mapped acres, crop rotation logs and seed dosage calculators.',
   },
   {
     icon: Sprout,
     title: 'Smart Advisory',
-    description: 'Micro-climate weather warnings and pest alert recommendations.',
+    description:
+      'Micro-climate weather warnings and pest alert recommendations.',
   },
   {
     icon: Leaf,
     title: 'Activity Records',
-    description: 'Log irrigation, sowing and harvest activity as it happens.',
+    description:
+      'Log irrigation, sowing and harvest activity as it happens.',
   },
 ];
 
 export default function Auth() {
   const [mode, setMode] = useState('login');
   const [showPassword, setShowPassword] = useState(false);
+
   const isSignup = mode === 'signup';
 
   const changeMode = (nextMode) => {
@@ -61,10 +65,12 @@ export default function Auth() {
               <em>Digital Farm Advisory</em>
             </span>
           </div>
+
           <div className="auth__topbar-right">
             <span className="auth__topbar-pill">
               <Leaf size={13} /> Empowering India&apos;s Farmers
             </span>
+
             <button type="button" className="auth__help">
               <CircleHelp size={14} /> Need Help?
             </button>
@@ -80,37 +86,61 @@ export default function Auth() {
 
               <div className="auth__heading">
                 <h1>Welcome Back</h1>
-                <p>Log in to manage your field records, crops &amp; advisory.</p>
+                <p>
+                  Log in to manage your field records, crops &amp; advisory.
+                </p>
               </div>
 
-              <form className="auth__fields" onSubmit={(event) => event.preventDefault()}>
+              <form
+                className="auth__fields"
+                onSubmit={(event) => event.preventDefault()}
+              >
                 <label>
                   <span>Username</span>
+
                   <div className="auth__input">
                     <Mail size={17} />
-                    <input type="text" placeholder="Enter your username" autoComplete="username" />
+
+                    <input
+                      type="text"
+                      placeholder="Enter your username"
+                      autoComplete="username"
+                    />
                   </div>
                 </label>
 
                 <label>
                   <div className="auth__label-row">
                     <span>Password</span>
-                    <Link to="#" className="auth__link">Forgot Password?</Link>
+                    <Link to="#" className="auth__link">
+                      Forgot Password?
+                    </Link>
                   </div>
+
                   <div className="auth__input">
                     <Lock size={17} />
+
                     <input
                       type={showPassword ? 'text' : 'password'}
                       placeholder="Enter your password"
                       autoComplete="current-password"
                     />
+
                     <button
                       type="button"
                       className="auth__eye"
-                      onClick={() => setShowPassword((value) => !value)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      onClick={() =>
+                        setShowPassword((value) => !value)
+                      }
+                      aria-label={
+                        showPassword ? 'Hide password' : 'Show password'
+                      }
                     >
-                      {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                      {showPassword ? (
+                        <EyeOff size={17} />
+                      ) : (
+                        <Eye size={17} />
+                      )}
                     </button>
                   </div>
                 </label>
@@ -120,7 +150,13 @@ export default function Auth() {
                     <input type="checkbox" />
                     <span>Remember me</span>
                   </label>
-                  <Link to="/forgot-username" className="auth__link">Forgot username?</Link>
+
+                  <Link
+                    to="/forgot-username"
+                    className="auth__link"
+                  >
+                    Forgot username?
+                  </Link>
                 </div>
 
                 <button type="submit" className="auth__submit">
@@ -132,6 +168,7 @@ export default function Auth() {
                 <span>
                   <ShieldCheck size={13} /> 256-bit encrypted
                 </span>
+
                 <span>
                   <RefreshCcw size={13} /> Real-time sync
                 </span>
@@ -139,7 +176,12 @@ export default function Auth() {
 
               <p className="auth__switch-line">
                 New to Agrove?{' '}
-                <button type="button" onClick={() => changeMode('signup')}>Create an account</button>
+                <button
+                  type="button"
+                  onClick={() => changeMode('signup')}
+                >
+                  Create an account
+                </button>
               </p>
             </div>
           </section>
@@ -150,28 +192,39 @@ export default function Auth() {
                 <Sparkles size={13} /> Next-Gen Agricultural Intelligence
               </span>
 
-              <h2>Cultivating Prosperity for Modern Indian Agriculture</h2>
+              <h2>
+                Cultivating Prosperity for Modern Indian Agriculture
+              </h2>
+
               <p>
-                Connect field records, seasonal weather intelligence and personalised
-                agronomic schedules into one intuitive advisory hub built for farmers.
+                Connect field records, seasonal weather intelligence and
+                personalised agronomic schedules into one intuitive advisory
+                hub built for farmers.
               </p>
 
               <div className="auth__info-cards">
-                {LOGIN_FEATURES.map(({ icon: Icon, title, description }) => (
-                  <div className="auth__info-card" key={title}>
-                    <span className="auth__info-card-icon">
-                      <Icon size={16} />
-                    </span>
-                    <strong>{title}</strong>
-                    <em>{description}</em>
-                  </div>
-                ))}
+                {LOGIN_FEATURES.map(
+                  ({ icon: Icon, title, description }) => (
+                    <div
+                      className="auth__info-card"
+                      key={title}
+                    >
+                      <span className="auth__info-card-icon">
+                        <Icon size={16} />
+                      </span>
+
+                      <strong>{title}</strong>
+                      <em>{description}</em>
+                    </div>
+                  )
+                )}
               </div>
 
               <div className="auth__info-footer">
                 <span className="auth__info-badge">
                   <Users size={13} /> Trusted Across Rural India
                 </span>
+
                 <span className="auth__info-badge">
                   <Leaf size={13} /> Built for Every Farm Size
                 </span>
@@ -181,9 +234,15 @@ export default function Auth() {
         </div>
 
         <footer className="auth__bottombar">
-          <p className="auth__tagline">JAI JAWAN, JAI KISAN • SUSTAINABLE HARVESTS</p>
+          <p className="auth__tagline">
+            JAI JAWAN, JAI KISAN • SUSTAINABLE HARVESTS
+          </p>
+
           <div className="auth__bottombar-row">
-            <span>© 2026 Agrove Farm Management. All rights reserved.</span>
+            <span>
+              © 2026 Agrove Farm Management. All rights reserved.
+            </span>
+
             <span className="auth__bottombar-links">
               <Link to="/">Back to Agrove</Link>
               <span aria-hidden="true">•</span>
