@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 let Farm = require('../models/farm.model')
 const AppError = require("../utils/AppError");
 
@@ -12,7 +13,7 @@ let normalizeCrops = (mainCrops) => {
 }
 
 let buildFieldPayload = (data) => {
-    let { fieldName, fieldArea, areaUnit, mainCrops, soilType, waterAvailability, plantingDate, currentCropStage } = data;
+    let { fieldName, fieldArea, areaUnit, mainCrops, soilType, waterAvailability, plantingDate, currentCropStage } = data || {};
 
     if (!fieldName || fieldArea === undefined || !mainCrops || !soilType || !waterAvailability || !plantingDate || !currentCropStage) {
         throw new AppError("fieldName, fieldArea, mainCrops, soilType, waterAvailability, plantingDate and currentCropStage are all required", 400);
@@ -40,12 +41,20 @@ let setupFarmService = async (data, userId) => {
         throw new AppError("farmName is required", 400);
     }
 
-    let fieldPayload = buildFieldPayload(data);
+    let fieldPayloads = [];
+
+    if (data.fields !== undefined && data.fields !== null) {
+        if (!Array.isArray(data.fields)) {
+            throw new AppError("fields must be an array", 400);
+        }
+        fieldPayloads = data.fields.map(field => buildFieldPayload(field));
+    }
 
     let farm = new Farm({
         user: userId,
+        farm_id: crypto.randomUUID(),
         farmName: data.farmName,
-        fields: [fieldPayload]
+        fields: fieldPayloads
     });
 
     try {

@@ -56,6 +56,10 @@ const fieldSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 const farmSchema = new mongoose.Schema({
+    farm_id:{
+        type:String,
+        unique:true
+    },
     user: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Users",
