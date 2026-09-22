@@ -1,4 +1,7 @@
 import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+import './styles/toast.css';
 
 import ErrorPages from './components/ErrorPages';
 import Landing from './pages/landing';
@@ -13,6 +16,16 @@ import ForgotUsername from './pages/forgot-username';
 export default function App() {
   return (
     <BrowserRouter>
+      <ToastContainer
+        position="top-right"
+        autoClose={4000}
+        hideProgressBar={false}
+        newestOnTop
+        closeOnClick
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+      />
       <Routes>
         {/* Landing page */}
         <Route path="/" element={<Landing />} />

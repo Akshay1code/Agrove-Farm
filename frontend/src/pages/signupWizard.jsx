@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { toast } from 'react-toastify';
+import { authService } from '../services/authService';
 import {
   ArrowLeft,
   ArrowRight,
@@ -125,7 +127,7 @@ export default function SignupWizard({ onBackToLogin }) {
     setActiveIndex(index);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const stepErrors = {};
     step.fields.forEach((key) => {
@@ -136,13 +138,57 @@ export default function SignupWizard({ onBackToLogin }) {
       setErrors((prev) => ({ ...prev, ...stepErrors }));
       return;
     }
-    // Visual-only for now, matching the rest of the auth flow — wiring this
-    // up to the real signup endpoint is a follow-up step.
+    
+    try {
+      await authService.signup(form);
+      toast.success('Account created successfully! You can now log in.');
+      onBackToLogin();
+    } catch (error) {
+      toast.error(error.message || 'Failed to sign up');
+    }
   };
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
+        return;
+      }
+      if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd' || e.key.toLowerCase() === 's') {
+        goTo(activeIndex + 1);
+      } else if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a' || e.key.toLowerCase() === 'w') {
+        goTo(activeIndex - 1);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeIndex, form]);
 
   return (
     <main className="auth wiz-page">
       <div className="wiz">
+        <div className="wiz__hint">
+          <button
+            type="button"
+            className="wiz__hint-arrow"
+            onClick={() => goTo(activeIndex - 1)}
+            disabled={activeIndex === 0}
+            aria-label="Previous step"
+          >
+            <ChevronLeft size={15} />
+          </button>
+          
+          <button
+            type="button"
+            className="wiz__hint-arrow"
+            onClick={() => goTo(activeIndex + 1)}
+            disabled={isLast}
+            aria-label="Next step"
+          >
+            <ChevronRight size={15} />
+          </button>
+        </div>
+
         <div className="wiz__deck">
           {STEPS.map((s, index) => {
             const offset = index - activeIndex;
@@ -369,28 +415,6 @@ export default function SignupWizard({ onBackToLogin }) {
               </div>
             );
           })}
-        </div>
-
-        <div className="wiz__hint">
-          <button
-            type="button"
-            className="wiz__hint-arrow"
-            onClick={() => goTo(activeIndex - 1)}
-            disabled={activeIndex === 0}
-            aria-label="Previous step"
-          >
-            <ChevronLeft size={15} />
-          </button>
-          <span>Slide cards or click Next to proceed</span>
-          <button
-            type="button"
-            className="wiz__hint-arrow"
-            onClick={() => goTo(activeIndex + 1)}
-            disabled={isLast}
-            aria-label="Next step"
-          >
-            <ChevronRight size={15} />
-          </button>
         </div>
 
         <p className="wiz__switch">

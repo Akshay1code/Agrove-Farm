@@ -1,16 +1,17 @@
+import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   Bell,
   Leaf,
   CalendarCheck,
   CircleUserRound,
-  ClipboardPen,
   HelpCircle,
   LayoutGrid,
-  MapPinPlus,
+  Menu,
   Search,
   SunSnow,
   Tractor,
+  X,
 } from 'lucide-react';
 import '../styles/layout.css';
 
@@ -19,15 +20,10 @@ const FARM_OPS = [
   { to: '/fields', label: 'My Fields', Icon: Tractor },
   { to: '/activities', label: 'Activities', Icon: CalendarCheck },
   { to: '/advisory', label: 'Advisory', Icon: HelpCircle },
-];
-
-const MANAGEMENT = [
-  { to: '/add-field', label: 'Add Field', Icon: MapPinPlus },
-  { to: '/log-activity', label: 'Log Activity', Icon: ClipboardPen },
   { to: '/profile', label: 'Profile', Icon: CircleUserRound },
 ];
 
-function NavSection({ title, items }) {
+function NavSection({ title, items, onNav }) {
   return (
     <div className="sb__section">
       <p className="sb__label">{title}</p>
@@ -36,6 +32,7 @@ function NavSection({ title, items }) {
           <li key={to}>
             <NavLink
               to={to}
+              onClick={onNav}
               className={({ isActive }) =>
                 isActive ? 'sb__link sb__link--active' : 'sb__link'
               }
@@ -51,19 +48,38 @@ function NavSection({ title, items }) {
 }
 
 export default function Layout({ children }) {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const closeSidebar = () => setSidebarOpen(false);
+
   return (
     <div className="shell">
-      <aside className="sb">
+      {/* Mobile overlay */}
+      {sidebarOpen && (
+        <div
+          className="sb__overlay"
+          onClick={closeSidebar}
+          aria-hidden="true"
+        />
+      )}
+      <aside className={`sb${sidebarOpen ? ' sb--open' : ''}`}>
         <div className="sb__brand">
-         <span className="sb__brandmark" aria-hidden="true">
-           <Leaf size={18} strokeWidth={2.2} />
-         </span>
-        <span className="sb__wordmark">Agrove</span>
-       </div>
+          <span className="sb__brandmark" aria-hidden="true">
+            <Leaf size={18} strokeWidth={2.2} />
+          </span>
+          <span className="sb__wordmark">Agrove</span>
+          <button
+            className="sb__close"
+            type="button"
+            onClick={closeSidebar}
+            aria-label="Close menu"
+          >
+            <X size={18} />
+          </button>
+        </div>
 
         <nav className="sb__nav">
-          <NavSection title="Farm Operations" items={FARM_OPS} />
-          <NavSection title="Management" items={MANAGEMENT} />
+          <NavSection title="Farm Operations" items={FARM_OPS} onNav={closeSidebar} />
         </nav>
 
         <div className="sb__sync">
@@ -77,6 +93,15 @@ export default function Layout({ children }) {
 
       <div className="main">
         <header className="tb">
+          {/* Hamburger — visible only on mobile */}
+          <button
+            className="tb__hamburger"
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Open menu"
+          >
+            <Menu size={20} />
+          </button>
           <label className="tb__search ag-search">
             <Search size={17} strokeWidth={2} />
             <input
