@@ -1,4 +1,8 @@
 import { useState } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { authService } from '../services/authService';
+import SignupWizard from './signupWizard';
 import {
   ArrowRight,
   CircleHelp,
@@ -14,8 +18,7 @@ import {
   Sprout,
   Users,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import SignupWizard from './signupWizard';
+
 import '../styles/auth.css';
 
 const LOGIN_FEATURES = [
@@ -40,10 +43,33 @@ const LOGIN_FEATURES = [
 ];
 
 export default function Auth() {
-  const [mode, setMode] = useState('login');
+  const location = useLocation();
+  const [mode, setMode] = useState(location.state?.mode || 'login');
   const [showPassword, setShowPassword] = useState(false);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const navigate = useNavigate();
 
   const isSignup = mode === 'signup';
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    try {
+      await authService.login(username, password);
+      toast.success('Logged in successfully!');
+      navigate('/dashboard');
+    } catch (error) {
+      toast.error(error.message || 'Failed to login');
+    }
+  };
+
+  const handleDemoLogin = () => {
+    setUsername('demo_user');
+    setPassword('demo_password');
+    setTimeout(() => {
+      navigate('/dashboard');
+    }, 600);
+  };
 
   const changeMode = (nextMode) => {
     if (nextMode === mode) return;
@@ -93,7 +119,7 @@ export default function Auth() {
 
               <form
                 className="auth__fields"
-                onSubmit={(event) => event.preventDefault()}
+                onSubmit={handleLogin}
               >
                 <label>
                   <span>Username</span>
@@ -105,6 +131,8 @@ export default function Auth() {
                       type="text"
                       placeholder="Enter your username"
                       autoComplete="username"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
                     />
                   </div>
                 </label>
@@ -124,6 +152,8 @@ export default function Auth() {
                       type={showPassword ? 'text' : 'password'}
                       placeholder="Enter your password"
                       autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
                     />
 
                     <button
@@ -161,6 +191,19 @@ export default function Auth() {
 
                 <button type="submit" className="auth__submit">
                   Log in to Advisory <ArrowRight size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="auth__submit"
+                  style={{
+                    marginTop: '0.75rem',
+                    backgroundColor: 'transparent',
+                    color: 'var(--green-600, #16a34a)',
+                    border: '1px solid var(--green-600, #16a34a)',
+                  }}
+                  onClick={handleDemoLogin}
+                >
+                  Demo Credentials <Sparkles size={16} />
                 </button>
               </form>
 

@@ -14,16 +14,7 @@
   background: var(--agrove-bg);
 }
 
-.auth::before {
-  content: '';
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 5px;
-  background: linear-gradient(90deg, #8b5cf6, #ec4899, var(--agrove-primary));
-  z-index: 50;
-}
+
 
 .auth__stage {
   width: min(1180px, 100%);

@@ -1,116 +1,166 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   ArrowRight,
   Check,
   Flame,
   Layers,
+  Loader2,
   Pencil,
   Plus,
   Radio,
   Search,
+  Sprout,
   Trash2,
   TriangleAlert,
 } from 'lucide-react';
+import { toast } from 'react-toastify';
+import { farmService } from '../services/farmService';
 import '../styles/myfields.css';
 
-const TABS = ['All Crops', 'Wheat', 'Soybeans', 'Corn', 'Cover Crops'];
-
-const FIELDS = [
-  {
-    id: 'SEC-01A',
-    name: 'North Field Sector A',
-    crop: 'Winter Wheat',
-    soil: 'Loamy Silt',
-    acres: '45.0',
-    status: { label: 'Optimal Growth', tone: 'green' },
-    moisture: { value: '24%', note: 'In Band', tone: 'ok' },
-    temp: { value: '68°F', note: 'Stable' },
-    footer: { label: 'Telemetry active', tone: 'ok' },
-    group: 'Wheat',
-    img: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80',
-  },
-  {
-    id: 'SEC-04B',
-    name: 'East Orchard & Valley',
-    crop: 'Honeycrisp Apple',
-    soil: 'Clay Loam',
-    acres: '28.5',
-    status: { label: 'Irrigation Due', tone: 'amber' },
-    moisture: { value: '14%', note: 'Low', tone: 'warn' },
-    temp: { value: '71°F', note: '+3° Warmer' },
-    footer: { label: 'Pump line offline', tone: 'warn' },
-    group: 'Cover Crops',
-    img: 'https://images.unsplash.com/photo-1568702846914-96b305d2aaeb?auto=format&fit=crop&w=900&q=80',
-  },
-  {
-    id: 'SEC-02B',
-    name: 'River Ridge Plot B',
-    crop: 'Organic Soybeans',
-    soil: 'Alluvial Sandy',
-    acres: '35.0',
-    status: { label: 'Healthy', tone: 'green' },
-    moisture: { value: '29%', note: 'Ideal', tone: 'ok' },
-    temp: { value: '65°F', note: 'Optimal' },
-    footer: { label: 'Telemetry active', tone: 'ok' },
-    group: 'Soybeans',
-    img: 'https://images.unsplash.com/photo-1499529112087-3cb3b73cec95?auto=format&fit=crop&w=900&q=80',
-  },
-  {
-    id: 'SEC-03C',
-    name: 'South Terrace',
-    crop: 'Sweetcorn',
-    soil: 'Rich Humus',
-    acres: '22.0',
-    status: { label: 'Tillage Required', tone: 'grey' },
-    moisture: { value: '19%', note: 'Monitor', tone: 'ok' },
-    temp: { value: '70°F', note: 'Stable' },
-    footer: { label: 'Telemetry active', tone: 'ok' },
-    group: 'Corn',
-    img: 'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=900&q=80',
-  },
-  {
-    id: 'SEC-05A',
-    name: 'West Boundary',
-    crop: 'Cover Clover',
-    soil: 'Sandy Loam',
-    acres: '12.0',
-    status: { label: 'Fallow Rotation', tone: 'grey' },
-    moisture: { value: '31%', note: 'Ideal', tone: 'ok' },
-    temp: { value: '66°F', note: 'Optimal' },
-    footer: { label: 'Telemetry active', tone: 'ok' },
-    group: 'Cover Crops',
-    img: 'https://images.unsplash.com/photo-1533038590840-1cde6e668a91?auto=format&fit=crop&w=900&q=80',
-  },
+const CROP_STAGES = [
+  'Land Preparation',
+  'Sowing/Planting',
+  'Germination',
+  'Vegetative',
+  'Flowering',
+  'Fruiting/Grain Filling',
+  'Maturity',
+  'Harvesting',
 ];
 
-export default function MyFields() {
-  const [tab, setTab] = useState('All Crops');
-  const [query, setQuery] = useState('');
+/** Derive a tone/status label from the crop stage */
+function stageStatus(stage) {
+  const greenStages = ['Vegetative', 'Flowering', 'Fruiting/Grain Filling'];
+  const warnStages  = ['Land Preparation', 'Sowing/Planting'];
+  if (greenStages.includes(stage)) return { label: stage, tone: 'green' };
+  if (warnStages.includes(stage))  return { label: stage, tone: 'amber' };
+  if (stage === 'Harvesting')      return { label: 'Ready to Harvest', tone: 'green' };
+  return { label: stage, tone: 'grey' };
+}
 
-  const fields = useMemo(() => {
+/** Turn a field document into the shape the card UI expects */
+function normaliseField(f) {
+  return {
+    id: f._id,
+    name: f.fieldName,
+    crops: f.mainCrops,
+    crop: f.mainCrops.join(', '),
+    soil: f.soilType,
+    acres: String(f.fieldArea),
+    areaUnit: f.areaUnit || 'acres',
+    waterAvailability: f.waterAvailability,
+    plantingDate: f.plantingDate,
+    currentCropStage: f.currentCropStage,
+    status: stageStatus(f.currentCropStage),
+  };
+}
+
+const EMPTY_FORM = {
+  fieldName: '',
+  fieldArea: '',
+  areaUnit: 'acres',
+  mainCrops: '',
+  soilType: '',
+  waterAvailability: '',
+  plantingDate: '',
+  currentCropStage: '',
+};
+
+export default function MyFields() {
+  const [farmData, setFarmData]     = useState(null);   // raw backend result
+  const [fields, setFields]         = useState([]);
+  const [loading, setLoading]       = useState(true);
+  const [query, setQuery]           = useState('');
+
+  // Modal state
+  const [showModal, setShowModal]   = useState(false);
+  const [form, setForm]             = useState(EMPTY_FORM);
+  const [saving, setSaving]         = useState(false);
+
+  /* ─── Fetch on mount ───────────────────────────────────────────────────── */
+  useEffect(() => {
+    (async () => {
+      try {
+        const data = await farmService.getFarm();
+        setFarmData(data.result);
+        if (data.result?.fields) {
+          setFields(data.result.fields.map(normaliseField));
+        }
+      } catch (err) {
+        toast.error(err.message || 'Could not load farm data');
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  /* ─── Derived tab list from actual crop names ──────────────────────────── */
+  const allCropNames = useMemo(() => {
+    const set = new Set();
+    fields.forEach(f => f.crops.forEach(c => set.add(c.trim())));
+    return ['All Crops', ...Array.from(set)];
+  }, [fields]);
+
+  const [tab, setTab] = useState('All Crops');
+
+  const filteredFields = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return FIELDS.filter((field) => {
-      const matchesTab = tab === 'All Crops' || field.group === tab;
-      const matchesQuery =
-        !q ||
-        [field.name, field.crop, field.soil, field.id]
-          .join(' ')
-          .toLowerCase()
-          .includes(q);
+    return fields.filter((f) => {
+      const matchesTab   = tab === 'All Crops' || f.crops.some(c => c.toLowerCase() === tab.toLowerCase());
+      const matchesQuery = !q || [f.name, f.crop, f.soil].join(' ').toLowerCase().includes(q);
       return matchesTab && matchesQuery;
     });
-  }, [tab, query]);
+  }, [fields, tab, query]);
+
+  const totalAcres = useMemo(
+    () => fields.reduce((sum, f) => sum + parseFloat(f.acres || 0), 0).toFixed(1),
+    [fields]
+  );
+
+  /* ─── Add field ────────────────────────────────────────────────────────── */
+  const handleAddField = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const payload = {
+        ...form,
+        fieldArea: parseFloat(form.fieldArea),
+        mainCrops: form.mainCrops.split(',').map(c => c.trim()).filter(Boolean),
+      };
+
+      const res = await farmService.addField(payload);
+      const updated = res.result?.fields ?? [];
+      setFields(updated.map(normaliseField));
+      toast.success('Field added successfully!');
+      setShowModal(false);
+      setForm(EMPTY_FORM);
+    } catch (err) {
+      toast.error(err.message || 'Failed to add field');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /* ─── Render ────────────────────────────────────────────────────────────── */
+  if (loading) {
+    return (
+      <div className="mf mf--loading">
+        <Loader2 size={32} className="mf__spinner" />
+        <p>Loading your fields…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="mf">
-      {/* -------------------------------- header ------------------------------ */}
+      {/* ── Header ─────────────────────────────────────────────────────── */}
       <header className="mf__head">
         <div>
           <p className="mf__eyebrow">
-            Geospatial Registry
+            {farmData?.farmName || 'My Farm'}
             <span>•</span>
-            <em>5 Active Parcels</em>
+            <em>{fields.length} Active Parcel{fields.length !== 1 ? 's' : ''}</em>
           </p>
           <h1 className="ag-page-title mf__title">My Fields</h1>
           <p className="ag-page-sub">
@@ -121,29 +171,33 @@ export default function MyFields() {
         <div className="mf__headright">
           <span className="mf__acres">
             <Layers size={16} strokeWidth={2} />
-            <strong>142.5</strong> Total Acres
+            <strong>{totalAcres}</strong> Total Acres
           </span>
-          <NavLink to="/add-field" className="ag-btn ag-btn--primary mf__add">
+          <button
+            type="button"
+            className="ag-btn ag-btn--primary mf__add"
+            onClick={() => setShowModal(true)}
+          >
             <Plus size={17} strokeWidth={2.4} />
             Add Field
-          </NavLink>
+          </button>
         </div>
       </header>
 
-      {/* ------------------------------ filter bar --------------------------- */}
+      {/* ── Filter bar ─────────────────────────────────────────────────── */}
       <section className="mf__bar ag-card">
         <label className="ag-search mf__search">
           <Search size={17} strokeWidth={2} />
           <input
             type="search"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Filter parcels by sector name, soil type, crop..."
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter parcels by name, soil type, crop…"
           />
         </label>
 
         <div className="mf__tabs">
-          {TABS.map((label) => (
+          {allCropNames.map((label) => (
             <button
               key={label}
               type="button"
@@ -157,21 +211,21 @@ export default function MyFields() {
         </div>
       </section>
 
-      {/* -------------------------------- grid ------------------------------- */}
+      {/* ── Grid ───────────────────────────────────────────────────────── */}
       <section className="mf__grid">
-        {fields.map((field) => (
+        {filteredFields.map((field) => (
           <article key={field.id} className="fcd ag-card">
-            <figure className="fcd__figure">
-              <img src={field.img} alt={`Aerial view of ${field.name}`} />
-
+            {/* hero banner */}
+            <figure className="fcd__figure fcd__figure--plain">
+              <div className="fcd__banner">
+                <Sprout size={36} strokeWidth={1.4} />
+              </div>
               <span className={`fcd__status fcd__status--${field.status.tone}`}>
                 <i aria-hidden="true" />
                 {field.status.label}
               </span>
-
-              <span className="fcd__id">ID: {field.id}</span>
               <span className="fcd__acres">
-                <strong>{field.acres}</strong> Acres
+                <strong>{field.acres}</strong> {field.areaUnit}
               </span>
             </figure>
 
@@ -200,28 +254,12 @@ export default function MyFields() {
 
               <div className="fcd__stats">
                 <div className="fstat">
-                  <p className="fstat__label">Soil Moisture</p>
-                  <p
-                    className={
-                      field.moisture.tone === 'warn'
-                        ? 'fstat__value fstat__value--warn'
-                        : 'fstat__value'
-                    }
-                  >
-                    {field.moisture.value}
-                    <em
-                      className={
-                        field.moisture.tone === 'warn'
-                          ? 'fstat__note fstat__note--warn'
-                          : 'fstat__note'
-                      }
-                    >
-                      {field.moisture.tone === 'warn' ? (
-                        <TriangleAlert size={11} strokeWidth={2.2} />
-                      ) : (
-                        <Check size={11} strokeWidth={3} />
-                      )}
-                      {field.moisture.note}
+                  <p className="fstat__label">Water</p>
+                  <p className="fstat__value">
+                    {field.waterAvailability}
+                    <em className="fstat__note">
+                      <Check size={11} strokeWidth={3} />
+                      Available
                     </em>
                   </p>
                 </div>
@@ -229,32 +267,22 @@ export default function MyFields() {
                 <span className="fcd__statdiv" aria-hidden="true" />
 
                 <div className="fstat">
-                  <p className="fstat__label">Ground Temp</p>
+                  <p className="fstat__label">Planting Date</p>
                   <p className="fstat__value">
-                    {field.temp.value}
-                    <em className="fstat__note fstat__note--plain">
-                      {field.temp.note}
-                    </em>
+                    {new Date(field.plantingDate).toLocaleDateString('en-IN', {
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
                   </p>
                 </div>
               </div>
 
               <footer className="fcd__foot">
-                <span
-                  className={
-                    field.footer.tone === 'warn'
-                      ? 'fcd__telemetry fcd__telemetry--warn'
-                      : 'fcd__telemetry'
-                  }
-                >
-                  {field.footer.tone === 'warn' ? (
-                    <Flame size={14} strokeWidth={2} />
-                  ) : (
-                    <Radio size={14} strokeWidth={2} />
-                  )}
-                  {field.footer.label}
+                <span className="fcd__telemetry">
+                  <Radio size={14} strokeWidth={2} />
+                  Stage: {field.currentCropStage}
                 </span>
-
                 <NavLink to="/fields" className="fcd__link">
                   View Details
                   <ArrowRight size={15} strokeWidth={2.2} />
@@ -264,10 +292,141 @@ export default function MyFields() {
           </article>
         ))}
 
-        {fields.length === 0 && (
-          <p className="mf__empty">No parcels match the current filters.</p>
+        {filteredFields.length === 0 && !loading && (
+          <div className="mf__empty">
+            <Sprout size={36} strokeWidth={1.3} />
+            <p>
+              {fields.length === 0
+                ? 'No fields added yet. Click "Add Field" to get started.'
+                : 'No parcels match the current filters.'}
+            </p>
+          </div>
         )}
       </section>
+
+      {/* ── Add Field Modal ─────────────────────────────────────────────── */}
+      {showModal && (
+        <div className="mf__modal-backdrop" onClick={() => setShowModal(false)}>
+          <div className="mf__modal" onClick={(e) => e.stopPropagation()}>
+            <h2 className="mf__modal-title">Add a New Field</h2>
+
+            <form className="mf__modal-form" onSubmit={handleAddField}>
+              <div className="mf__modal-grid">
+                <label className="mf__field">
+                  <span>Field Name *</span>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. North Sector A"
+                    value={form.fieldName}
+                    onChange={e => setForm(p => ({ ...p, fieldName: e.target.value }))}
+                  />
+                </label>
+
+                <label className="mf__field">
+                  <span>Field Area *</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    required
+                    placeholder="e.g. 45"
+                    value={form.fieldArea}
+                    onChange={e => setForm(p => ({ ...p, fieldArea: e.target.value }))}
+                  />
+                </label>
+
+                <label className="mf__field">
+                  <span>Area Unit</span>
+                  <select
+                    value={form.areaUnit}
+                    onChange={e => setForm(p => ({ ...p, areaUnit: e.target.value }))}
+                  >
+                    <option value="acres">Acres</option>
+                    <option value="hectares">Hectares</option>
+                    <option value="bigha">Bigha</option>
+                  </select>
+                </label>
+
+                <label className="mf__field">
+                  <span>Main Crops * <small>(comma separated)</small></span>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Wheat, Rice"
+                    value={form.mainCrops}
+                    onChange={e => setForm(p => ({ ...p, mainCrops: e.target.value }))}
+                  />
+                </label>
+
+                <label className="mf__field">
+                  <span>Soil Type *</span>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Loamy Silt"
+                    value={form.soilType}
+                    onChange={e => setForm(p => ({ ...p, soilType: e.target.value }))}
+                  />
+                </label>
+
+                <label className="mf__field">
+                  <span>Water Availability *</span>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Canal, Borewell"
+                    value={form.waterAvailability}
+                    onChange={e => setForm(p => ({ ...p, waterAvailability: e.target.value }))}
+                  />
+                </label>
+
+                <label className="mf__field">
+                  <span>Planting Date *</span>
+                  <input
+                    type="date"
+                    required
+                    value={form.plantingDate}
+                    onChange={e => setForm(p => ({ ...p, plantingDate: e.target.value }))}
+                  />
+                </label>
+
+                <label className="mf__field">
+                  <span>Current Crop Stage *</span>
+                  <select
+                    required
+                    value={form.currentCropStage}
+                    onChange={e => setForm(p => ({ ...p, currentCropStage: e.target.value }))}
+                  >
+                    <option value="">Select stage…</option>
+                    {CROP_STAGES.map(s => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div className="mf__modal-actions">
+                <button
+                  type="button"
+                  className="ag-btn ag-btn--ghost"
+                  onClick={() => { setShowModal(false); setForm(EMPTY_FORM); }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="ag-btn ag-btn--primary"
+                  disabled={saving}
+                >
+                  {saving ? <Loader2 size={16} className="mf__spinner" /> : <Plus size={16} />}
+                  {saving ? 'Saving…' : 'Add Field'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
