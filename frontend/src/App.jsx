@@ -7,6 +7,8 @@ import MyFields from './pages/myfields';
 import Records from './pages/records';
 import Advisory from './pages/advisory';
 import Auth from './pages/auth';
+import Profile from './pages/profile';
+import ErrorPages from './components/ErrorPages';
 
 export default function App() {
   return (
@@ -14,7 +16,6 @@ export default function App() {
       <Routes>
         {/* Landing page */}
         <Route path="/" element={<Landing />} />
-        <Route path="/auth" element={<Auth />} />
 
         {/* Authentication */}
         <Route path="/auth" element={<Auth />} />
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="/fields" element={<MyFields />} />
           <Route path="/activities" element={<Records />} />
           <Route path="/advisory" element={<Advisory />} />
+          <Route path="/profile" element={<Profile />} />
         </Route>
 
         {/* Error pages */}

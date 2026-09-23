@@ -1,16 +1,21 @@
-import { NavLink } from 'react-router-dom';
+import { useState, useRef, useEffect } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
 import {
   Bell,
   Leaf,
   CalendarCheck,
   CircleUserRound,
   ClipboardPen,
+  ChevronDown,
   HelpCircle,
   LayoutGrid,
+  LogOut,
   MapPinPlus,
   Search,
+  Settings,
   SunSnow,
   Tractor,
+  User,
 } from 'lucide-react';
 import '../styles/layout.css';
 
@@ -24,7 +29,6 @@ const FARM_OPS = [
 const MANAGEMENT = [
   { to: '/add-field', label: 'Add Field', Icon: MapPinPlus },
   { to: '/log-activity', label: 'Log Activity', Icon: ClipboardPen },
-  { to: '/profile', label: 'Profile', Icon: CircleUserRound },
 ];
 
 function NavSection({ title, items }) {
@@ -51,15 +55,57 @@ function NavSection({ title, items }) {
 }
 
 export default function Layout({ children }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const userMenuRef = useRef(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+      }
+    }
+
+    if (menuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [menuOpen]);
+
+  const handleProfileClick = () => {
+    setMenuOpen(false);
+    navigate('/profile');
+  };
+
+  const handleSettingsClick = () => {
+    setMenuOpen(false);
+    navigate('/advisory');
+  };
+
+  const handleSignOut = () => {
+    setMenuOpen(false);
+    navigate('/auth');
+  };
+
   return (
     <div className="shell">
       <aside className="sb">
         <div className="sb__brand">
-         <span className="sb__brandmark" aria-hidden="true">
-           <Leaf size={18} strokeWidth={2.2} />
-         </span>
-        <span className="sb__wordmark">Agrove</span>
-       </div>
+          <span className="sb__brandmark" aria-hidden="true">
+            <Leaf size={18} strokeWidth={2.2} />
+          </span>
+          <span className="sb__wordmark">Agrove</span>
+        </div>
 
         <nav className="sb__nav">
           <NavSection title="Farm Operations" items={FARM_OPS} />
@@ -99,12 +145,79 @@ export default function Layout({ children }) {
               <i className="tb__badge" aria-hidden="true" />
             </button>
 
-            <div className="tb__user">
-              <span className="tb__avatar">Prot</span>
-              <span className="tb__usertext">
-                <strong>Thomas Vance</strong>
-                <small>Head Agronomist</small>
-              </span>
+            {/* User Profile Trigger & Dropdown */}
+            <div className="tb__user-wrapper" ref={userMenuRef}>
+              <button
+                type="button"
+                className={`tb__user tb__user-btn ${menuOpen ? 'tb__user--open' : ''}`}
+                onClick={() => setMenuOpen((prev) => !prev)}
+                aria-expanded={menuOpen}
+                aria-haspopup="true"
+                aria-label="User profile account menu"
+                id="user-account-button"
+              >
+                <span className="tb__avatar">
+                  <CircleUserRound size={22} strokeWidth={1.8} />
+                </span>
+                <span className="tb__usertext">
+                  <strong>Thomas Vance</strong>
+                  <small>Head Agronomist</small>
+                </span>
+                <ChevronDown
+                  size={14}
+                  strokeWidth={2.2}
+                  className={`tb__user-chevron ${menuOpen ? 'tb__user-chevron--open' : ''}`}
+                />
+              </button>
+
+              {menuOpen && (
+                <div
+                  className="tb__dropdown"
+                  role="menu"
+                  aria-labelledby="user-account-button"
+                >
+                  <div className="tb__dropdown-header">
+                    <strong className="tb__dropdown-name">Thomas Vance</strong>
+                    <span className="tb__dropdown-email">thomas.vance@agrove-farms.io</span>
+                    <span className="tb__dropdown-badge">Head Agronomist • Sector 4B</span>
+                  </div>
+
+                  <div className="tb__dropdown-divider" role="separator" />
+
+                  <div className="tb__dropdown-list">
+                    <button
+                      type="button"
+                      className="tb__dropdown-item"
+                      role="menuitem"
+                      onClick={handleProfileClick}
+                    >
+                      <User size={15} strokeWidth={2} />
+                      <span>Profile</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="tb__dropdown-item"
+                      role="menuitem"
+                      onClick={handleSettingsClick}
+                    >
+                      <Settings size={15} strokeWidth={2} />
+                      <span>Account Settings</span>
+                    </button>
+                  </div>
+
+                  <div className="tb__dropdown-divider" role="separator" />
+
+                  <button
+                    type="button"
+                    className="tb__dropdown-item tb__dropdown-item--danger"
+                    role="menuitem"
+                    onClick={handleSignOut}
+                  >
+                    <LogOut size={15} strokeWidth={2} />
+                    <span>Sign Out</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>

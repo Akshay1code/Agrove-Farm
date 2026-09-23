@@ -1,0 +1,1068 @@
+/* ==========================================================================
+   Agrove — Agronomist Credential Dossier Page Styles
+   Palette: Primary Green #134e39 · Warm Cream Canvas #f7f6f1 · Crisp White Cards
+   3D Flippable Credential Passport & Cryptographic Identity Dossier
+   ========================================================================== */
+
+.dossier-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 4px 0 32px;
+  box-sizing: border-box;
+}
+
+/* --------------------------- Page Header --------------------------- */
+
+.dossier-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 2px 2px 6px;
+}
+
+.dossier-header__title-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.dossier-header__icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #0d3527;
+  color: #4ade80;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 14px rgba(13, 53, 39, 0.18);
+  flex: none;
+}
+
+.dossier-header__title {
+  font-size: 23px;
+  font-weight: 800;
+  color: var(--ink-900);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.dossier-header__subtitle {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-500);
+  margin-top: 3px;
+}
+
+.dossier-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dossier-toggle-group {
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  padding: 3px;
+  box-shadow: var(--shadow-xs);
+}
+
+.dossier-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px;
+  border-radius: var(--r-pill);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: var(--ink-700);
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: inherit;
+}
+
+.dossier-btn--toggle:hover {
+  color: var(--green-800);
+  background: var(--surface-muted);
+}
+
+.dossier-btn--toggle.dossier-btn--active {
+  background: #0d3527;
+  color: #ffffff;
+  box-shadow: var(--shadow-xs);
+}
+
+.dossier-btn--verify {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--green-800);
+  padding: 9px 18px;
+  box-shadow: var(--shadow-xs);
+}
+
+.dossier-btn--verify:hover {
+  background: var(--green-50);
+  border-color: var(--green-300);
+}
+
+.dossier-btn--verified {
+  background: var(--green-100);
+  border-color: var(--green-400);
+  color: var(--green-900);
+}
+
+/* --------------------------- Flip Hint Bar --------------------------- */
+
+.dossier-flip-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.dossier-flip-hint-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  font-size: 12px;
+}
+
+.dossier-flip-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--green-800);
+  background: rgba(19, 78, 57, 0.06);
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid rgba(19, 78, 57, 0.12);
+}
+
+.dossier-flip-hint__spin {
+  transition: transform 0.4s ease;
+}
+
+.dossier-perspective:hover .dossier-flip-hint__spin {
+  transform: rotate(180deg);
+}
+
+.dossier-flip-kbd-hint {
+  color: var(--ink-400);
+  font-size: 11.5px;
+}
+
+/* --------------------------- 3D Flip Card Mechanism --------------------------- */
+
+.dossier-perspective {
+  perspective: 1800px;
+  outline: none;
+  border-radius: 20px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.dossier-perspective:focus-visible {
+  box-shadow: 0 0 0 3px rgba(34, 160, 107, 0.35);
+}
+
+.dossier-flip-inner {
+  position: relative;
+  width: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.72s cubic-bezier(0.34, 1.25, 0.64, 1);
+  border-radius: 20px;
+}
+
+.dossier-flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.dossier-face {
+  position: relative;
+  width: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 20px;
+}
+
+.dossier-face--front {
+  transform: rotateY(0deg);
+  z-index: 2;
+}
+
+.dossier-face--back {
+  transform: rotateY(180deg);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* --------------------------- Dual View Layout --------------------------- */
+
+.dossier-dual-view {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  width: 100%;
+}
+
+.dossier-card-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+}
+
+.dossier-view-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-500);
+  padding-left: 6px;
+}
+
+/* ==========================================================================
+   CREDENTIAL CARD COMMON STYLING
+   ========================================================================== */
+
+.id-card {
+  position: relative;
+  background: #ffffff;
+  border: 1px solid #dedcd3;
+  border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(16, 37, 28, 0.05), 0 2px 6px rgba(16, 37, 28, 0.03);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 440px;
+  box-sizing: border-box;
+}
+
+/* Top vibrant accent stripe */
+.id-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #134e39 0%, #34d399 50%, #134e39 100%);
+  z-index: 3;
+}
+
+/* Card Header */
+.id-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px 13px;
+  border-bottom: 1px solid #eeece5;
+  background: #ffffff;
+}
+
+.id-card__header-left {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.id-card__seal {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #eaf7ef;
+  color: #134e39;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #b7ecc8;
+  flex: none;
+}
+
+.id-card__seal--back {
+  background: #0d3527;
+  color: #4ade80;
+  border-radius: 10px;
+  border: none;
+}
+
+.id-card__system-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.id-card__brand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.id-card__brand-text {
+  font-size: 15px;
+  font-weight: 800;
+  color: #134e39;
+  letter-spacing: 0.02em;
+}
+
+.id-card__sec-badge {
+  font-size: 10px;
+  font-weight: 700;
+  color: #55665d;
+  background: #eeece5;
+  padding: 2px 7px;
+  border-radius: 4px;
+  letter-spacing: 0.02em;
+}
+
+.id-card__sec-badge--back {
+  color: #134e39;
+  background: #d9f5e3;
+  border: 1px solid #b7ecc8;
+}
+
+.id-card__sub-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #1b7a4e;
+  letter-spacing: 0.05em;
+}
+
+.id-card__header-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #63756b;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.id-card__nfc-icon {
+  color: #134e39;
+}
+
+/* Card Body Layout */
+.id-card__body {
+  display: flex;
+  gap: 24px;
+  padding: 20px 24px;
+  flex: 1;
+}
+
+/* --------------------------- Front Card Left: Photo Box --------------------------- */
+
+.id-card__photo-col {
+  width: 164px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.id-card__photo-box {
+  width: 152px;
+  height: 184px;
+  background: #ecebe5;
+  border-radius: 14px;
+  border: 1px solid #d9d6cc;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.03);
+}
+
+.id-card__photo-live-dot {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+}
+
+.id-card__photo-silhouette {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: #8c9b92;
+}
+
+.id-card__photo-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  color: #728277;
+}
+
+.id-card__bio-badge {
+  position: absolute;
+  bottom: 8px;
+  padding: 4px 10px;
+  background: #0d3527;
+  color: #ffffff;
+  border-radius: var(--r-pill);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.id-card__bio-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #4ade80;
+}
+
+.id-card__cadastre-print {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.id-card__print-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #87968c;
+}
+
+.id-card__print-val {
+  font-family: 'JetBrains Mono', monospace, ui-monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1b3329;
+}
+
+/* --------------------------- Front Card Right: Info Column --------------------------- */
+
+.id-card__info-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.id-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.id-field__label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #73847a;
+  text-transform: uppercase;
+}
+
+.id-field__val {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #10251c;
+}
+
+.id-field__val--large {
+  font-size: 19px;
+  font-weight: 800;
+  color: #10251c;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.id-field__role {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1a6247;
+  margin-left: 6px;
+}
+
+.id-grid-2x2 {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 10px 18px;
+}
+
+.id-field__val--callsign {
+  font-size: 14px;
+  font-weight: 800;
+  color: #134e39;
+}
+
+.id-field__val--handle {
+  font-size: 13px;
+  font-weight: 700;
+  color: #2b3d34;
+}
+
+.id-field__val--clearance {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #134e39;
+}
+
+.id-field__val--sector {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1b3329;
+  line-height: 1.3;
+}
+
+/* Inset Credential Box */
+.id-card__cred-box {
+  background: #eaf7ef;
+  border: 1px solid #bce8cb;
+  border-radius: 12px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 2px;
+}
+
+.id-card__cred-left {
+  display: flex;
+  flex-direction: column;
+}
+
+.id-card__cred-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #1a6247;
+  text-transform: uppercase;
+}
+
+.id-card__cred-number {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'JetBrains Mono', monospace, ui-monospace;
+  font-size: 19px;
+  font-weight: 800;
+  color: #0d3527;
+  letter-spacing: 0.07em;
+  margin-top: 2px;
+}
+
+.id-card__copy-btn {
+  background: transparent;
+  border: 1px solid #bce8cb;
+  border-radius: 6px;
+  padding: 4px 6px;
+  color: #1a6247;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  transition: all 0.15s ease;
+}
+
+.id-card__copy-btn:hover {
+  background: #ffffff;
+  color: #0d3527;
+  box-shadow: var(--shadow-xs);
+}
+
+.id-card__copy-success {
+  color: #16a34a;
+}
+
+.id-card__cred-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.id-card__auth-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  background: #4ade80;
+  color: #062b1d;
+  border-radius: var(--r-pill);
+  font-size: 11.5px;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(74, 222, 128, 0.25);
+}
+
+.id-card__auth-sub {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #3b5f4c;
+  margin-top: 3px;
+}
+
+/* Microstrip */
+.id-card__strip {
+  background: #faf9f6;
+  border-top: 1px solid #eeece5;
+  padding: 9px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 10px;
+}
+
+.id-card__microtext {
+  font-family: 'JetBrains Mono', monospace, ui-monospace;
+  font-size: 9px;
+  color: #92a297;
+  letter-spacing: 0.05em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.id-card__validity {
+  font-size: 11px;
+  color: #526359;
+  display: flex;
+  gap: 14px;
+  white-space: nowrap;
+}
+
+.id-card__validity strong {
+  color: #10251c;
+}
+
+.id-card__red-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ef4444;
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* ==========================================================================
+   REVERSE CARD SPECIFIC STYLING
+   ========================================================================== */
+
+.id-card__body--back {
+  display: flex;
+  gap: 22px;
+}
+
+.id-card__back-info-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Cadastre Residence Box */
+.id-back-block {
+  background: #f6f5f0;
+  border: 1px solid #e5e3db;
+  border-radius: 12px;
+  padding: 11px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.id-back-block__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.id-back-block__title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.id-back-block__title {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #134e39;
+  letter-spacing: 0.04em;
+}
+
+.id-back-block__tag {
+  font-size: 9px;
+  font-weight: 700;
+  color: #485b50;
+  background: #e8e6de;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.id-back-block__address {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1b3329;
+  line-height: 1.35;
+}
+
+.id-back-block__sub {
+  display: flex;
+  gap: 16px;
+  font-size: 10px;
+  color: #5e6f65;
+  font-family: 'JetBrains Mono', monospace, ui-monospace;
+  margin-top: 1px;
+}
+
+.id-back-block__sub strong {
+  color: #10251c;
+}
+
+/* Side by Side Gateway Boxes */
+.id-back-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.id-back-box {
+  background: #f6f5f0;
+  border: 1px solid #e5e3db;
+  border-radius: 10px;
+  padding: 9px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.id-back-box__label {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #6b7c73;
+  text-transform: uppercase;
+}
+
+.id-back-box__value {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #10251c;
+}
+
+.id-back-box__icon {
+  color: #134e39;
+  flex: none;
+}
+
+/* Encrypted Mail Row */
+.id-back-mail-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  background: #ffffff;
+  border: 1px solid #e5e3db;
+  border-radius: 10px;
+}
+
+.id-back-mail-icon {
+  color: #134e39;
+  flex: none;
+}
+
+.id-back-mail-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #708177;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.id-back-mail-value {
+  font-family: 'JetBrains Mono', monospace, ui-monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0d3527;
+  flex: 1;
+}
+
+.id-back-pgp-badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #166534;
+  background: #dcfce7;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  border: 1px solid #bbf7d0;
+  white-space: nowrap;
+}
+
+/* --------------------------- Reverse Card Right: QR & Signature --------------------------- */
+
+.id-card__back-qr-col {
+  width: 216px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.id-card__qr-panel {
+  background: #f6f5f0;
+  border: 1px solid #e5e3db;
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.id-card__qr-code-wrapper {
+  background: #ffffff;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid #e2e0d8;
+  display: grid;
+  place-items: center;
+}
+
+.id-card__qr-svg {
+  width: 126px;
+  height: 126px;
+  display: block;
+}
+
+.id-card__qr-caption {
+  font-size: 9px;
+  color: #6b7c73;
+  line-height: 1.25;
+  max-width: 175px;
+}
+
+/* Signature Box */
+.id-card__sig-box {
+  background: #f6f5f0;
+  border: 1px solid #e5e3db;
+  border-radius: 11px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.id-card__sig-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.id-card__sig-label {
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #708177;
+  letter-spacing: 0.04em;
+}
+
+.id-card__sig-sec {
+  font-size: 8.5px;
+  font-weight: 800;
+  color: #15803d;
+  background: #dcfce7;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+.id-card__sig-cursive {
+  font-family: 'Caveat', 'Brush Script MT', 'Segoe Script', cursive, sans-serif;
+  font-size: 21px;
+  font-weight: 700;
+  color: #0d3527;
+  letter-spacing: 0.02em;
+  padding: 2px 0 0;
+  text-align: center;
+  line-height: 1.1;
+}
+
+/* Bottom Hash Strip */
+.id-card__strip--hash {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.id-card__hash-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.id-card__hash-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #526359;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.id-card__hash-code {
+  font-family: 'JetBrains Mono', monospace, ui-monospace;
+  font-size: 11px;
+  color: #1b3329;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.id-card__copy-btn--hash {
+  flex: none;
+  margin-left: 10px;
+}
+
+/* --------------------------- Feedback Toast Banner --------------------------- */
+
+.dossier-toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: #0d3527;
+  color: #ffffff;
+  padding: 12px 18px;
+  border-radius: var(--r-md);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 250;
+  font-size: 13px;
+  font-weight: 500;
+  animation: dossierToastIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid rgba(74, 222, 128, 0.3);
+  max-width: 480px;
+}
+
+@keyframes dossierToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.dossier-toast__icon {
+  color: #4ade80;
+  flex: none;
+}
+
+.dossier-toast__close {
+  background: transparent;
+  border: none;
+  color: #92a297;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  margin-left: auto;
+  border-radius: 4px;
+}
+
+.dossier-toast__close:hover {
+  color: #ffffff;
+}
+
+/* --------------------------- Page Footer --------------------------- */
+
+.dossier-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 22px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--ink-400);
+  border-top: 1px solid var(--line-soft);
+}
+
+.dossier-footer__left strong {
+  color: var(--ink-800);
+}
+
+.dossier-footer__right {
+  display: flex;
+  align-items: center;
+}
+
+.dossier-footer__mesh-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22c55e;
+  margin-right: 7px;
+  box-shadow: 0 0 6px #22c55e;
+}
+
+/* --------------------------- Responsiveness --------------------------- */
+
+@media (max-width: 960px) {
+  .id-card__body,
+  .id-card__body--back {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .id-card__photo-col,
+  .id-card__back-qr-col {
+    width: 100%;
+  }
+
+  .id-grid-2x2,
+  .id-back-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .dossier-face--back {
+    position: relative;
+    height: auto;
+  }
+}
