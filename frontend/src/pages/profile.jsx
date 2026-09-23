@@ -12,7 +12,6 @@ import {
   Shield,
   ShieldCheck,
   User,
-  X,
 } from 'lucide-react';
 import '../styles/profile.css';
 
@@ -20,22 +19,12 @@ export default function Profile() {
   const [isFlipped, setIsFlipped] = useState(false);
   const [isDualView, setIsDualView] = useState(false);
   const [copiedField, setCopiedField] = useState(null);
-  const [isTokenVerified, setIsTokenVerified] = useState(false);
-  const [verifyMessage, setVerifyMessage] = useState('');
 
   const copyToClipboard = (text, fieldName, e) => {
     e.stopPropagation();
     navigator.clipboard?.writeText(text);
     setCopiedField(fieldName);
     setTimeout(() => setCopiedField(null), 2500);
-  };
-
-  const handleVerifyToken = () => {
-    setIsTokenVerified(true);
-    setVerifyMessage(
-      'Token Validated: PKI-ECDSA Cryptographic Field Signature confirmed on Mesh Gateway #ES-AND-18001.'
-    );
-    setTimeout(() => setVerifyMessage(''), 4500);
   };
 
   const handleCardClick = () => {
@@ -53,21 +42,6 @@ export default function Profile() {
 
   return (
     <div className="dossier-page">
-      {/* Verification / Copy Toast Banner */}
-      {verifyMessage && (
-        <div className="dossier-toast" role="status" aria-live="polite">
-          <ShieldCheck size={18} className="dossier-toast__icon" />
-          <span>{verifyMessage}</span>
-          <button
-            type="button"
-            className="dossier-toast__close"
-            onClick={() => setVerifyMessage('')}
-            aria-label="Dismiss message"
-          >
-            <X size={15} />
-          </button>
-        </div>
-      )}
 
       {/* Page Header Toolbar */}
       <div className="dossier-header">
@@ -84,7 +58,7 @@ export default function Profile() {
         </div>
 
         <div className="dossier-header__actions">
-          {/* Controls: Dual View toggle + Verify Token */}
+          {/* Controls: Dual View toggle */}
           <div className="dossier-toggle-group">
             <button
               type="button"
@@ -97,15 +71,6 @@ export default function Profile() {
               <span>Dual View</span>
             </button>
           </div>
-
-          <button
-            type="button"
-            className={`dossier-btn dossier-btn--verify ${isTokenVerified ? 'dossier-btn--verified' : ''}`}
-            onClick={handleVerifyToken}
-          >
-            <ShieldCheck size={16} strokeWidth={2.2} />
-            <span>{isTokenVerified ? 'Token Verified' : 'Verify Token'}</span>
-          </button>
         </div>
       </div>
 
