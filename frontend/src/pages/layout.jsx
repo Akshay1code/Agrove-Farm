@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import '../styles/layout.css';
+import { authService } from '../services/authService';
 
 const FARM_OPS = [
   { to: '/dashboard', label: 'Dashboard', Icon: LayoutGrid },
@@ -62,6 +63,13 @@ export default function Layout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const userMenuRef = useRef(null);
   const navigate = useNavigate();
+  const [profile, setProfile] = useState(null);
+
+  useEffect(() => {
+    authService.profile().then(setProfile).catch(() => navigate('/auth'));
+  }, [navigate]);
+
+  const displayName = profile?.name || profile?.nickname || profile?.username || 'Agrove user';
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -102,9 +110,13 @@ export default function Layout({ children }) {
     navigate('/advisory');
   };
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
     setMenuOpen(false);
-    navigate('/auth');
+    try {
+      await authService.logout();
+    } finally {
+      navigate('/auth', { replace: true });
+    }
   };
 
   return (
@@ -218,8 +230,8 @@ export default function Layout({ children }) {
                 </span>
 
                 <span className="tb__usertext">
-                  <strong>Thomas Vance</strong>
-                  <small>Head Agronomist</small>
+                  <strong>{displayName}</strong>
+                  <small>Farm operator</small>
                 </span>
 
                 <ChevronDown
@@ -238,10 +250,10 @@ export default function Layout({ children }) {
                 >
                   <div className="tb__dropdown-header">
                     <strong className="tb__dropdown-name">
-                      Thomas Vance
+                      {displayName}
                     </strong>
                     <span className="tb__dropdown-email">
-                      thomas.vance@agrove-farms.io
+                      {profile?.email || 'Profile email unavailable'}
                     </span>
                     <span className="tb__dropdown-badge">
                       Head Agronomist • Sector 4B

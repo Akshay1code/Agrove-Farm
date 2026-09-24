@@ -89,4 +89,23 @@ let logoutService = async (req)=>{
     await session.deleteSessionId(req.user.session_id)
 }
 
-module.exports = {signupService,loginService,updateService,deleteService,profileService,otpCreateService,verifyOtpService,logoutService}
+let refreshService = async (refreshToken)=>{
+    if(!refreshToken) throw new AppError("Refresh token missing",401)
+
+    let payload
+    try {
+        payload = jwt.verifyRefreshToken(refreshToken)
+    } catch (err) {
+        throw new AppError("Refresh token expired or invalid",401)
+    }
+
+    const sessions = await session.findByUserId(payload.id)
+    const currentSession = sessions.find((item) =>
+        !item.revoked && item.expiresAt > new Date() && item.refreshTokenHash && bcrypt.compareSync(refreshToken, item.refreshTokenHash)
+    )
+
+    if(!currentSession) throw new AppError("Refresh session is invalid",401)
+    return { token: jwt.createAccessToken(payload.id, currentSession.session_id) }
+}
+
+module.exports = {signupService,loginService,updateService,deleteService,profileService,otpCreateService,verifyOtpService,logoutService,refreshService}

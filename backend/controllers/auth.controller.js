@@ -116,4 +116,17 @@ let handleLogout = async(req,res,next)=>{
     }
 }
 
-module.exports ={handleSignup,handleLogin,handleUpdate,handleDelete,handleProfile,handleOtpCreate,handleVerifyOtp,handleLogout}
+let handleRefreshToken = async (req,res,next)=>{
+    try {
+        const cookies = Object.fromEntries((req.headers.cookie || '').split(';').filter(Boolean).map((part) => {
+            const [name, ...value] = part.trim().split('=')
+            return [name, decodeURIComponent(value.join('='))]
+        }))
+        let result = await authService.refreshService(cookies.refreshToken)
+        res.status(200).json({ status:true, token:result.token })
+    } catch(err) {
+        next(err)
+    }
+}
+
+module.exports ={handleSignup,handleLogin,handleUpdate,handleDelete,handleProfile,handleOtpCreate,handleVerifyOtp,handleLogout,handleRefreshToken}
