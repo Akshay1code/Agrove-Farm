@@ -2,6 +2,7 @@ const bcrypt = require('bcrypt');
 const Session = require('../../models/session.model');
 const AppError = require('../../utils/AppError');
 const crypto = require("crypto");
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 
 let checkIfExists=async(sessionId)=>{
@@ -23,7 +24,8 @@ let createSessionId = async (req) => {
             ip: req.ip,
             userAgent: req.headers["user-agent"],
             user_id: req.body._id,
-            refreshTokenHash: ""
+            refreshTokenHash: "",
+            expiresAt: new Date(Date.now() + SESSION_TTL_MS)
         };
 
         if (req.headers.refreshToken) {
@@ -50,4 +52,12 @@ let deleteSessionId=async (session_id)=>{
      let result = await Session.deleteOne({session_id})
 }
 
-module.exports={createSessionId,deleteSessionId,checkIfExists}
+let findByUserId = async (user_id) => Session.find({ user_id })
+
+let findActive = async (session_id) => Session.findOne({
+    session_id,
+    revoked: false,
+    expiresAt: { $gt: new Date() }
+})
+
+module.exports={createSessionId,deleteSessionId,checkIfExists,findByUserId,findActive}

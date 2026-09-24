@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   ClipboardPen,
@@ -11,13 +12,16 @@ import {
   Mountain,
   Power,
   Radio,
-  Satellite,
   Sprout,
   Sun,
   Waves,
   Wheat,
 } from 'lucide-react';
 import '../styles/dashboard.css';
+import { authService } from '../services/authService';
+import { farmService } from '../services/farmService';
+import { analyticsService } from '../services/analyticsService';
+import { taskService } from '../services/taskService';
 
 const KPIS = [
   {
@@ -41,13 +45,6 @@ const KPIS = [
     Icon: Sprout,
     foot: { text: 'Main crop: Winter Wheat', tone: 'leaf' },
   },
-];
-
-const CROPS = [
-  { name: 'Wheat', pct: 45, acres: '64.1 Acres', color: 'var(--green-800)' },
-  { name: 'Soybeans', pct: 30, acres: '42.8 Acres', color: 'var(--green-600)' },
-  { name: 'Sweetcorn', pct: 15, acres: '21.4 Acres', color: '#7c4a12' },
-  { name: 'Cover Crop', pct: 10, acres: '14.2 Acres', color: 'var(--green-400)' },
 ];
 
 const ACTIVITIES = [
@@ -74,10 +71,25 @@ const ACTIVITIES = [
   },
 ];
 
-const FIELD_IMG =
-  'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=1400&q=80';
-
 export default function Dashboard() {
+  const [profile, setProfile] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
+  const [activities, setActivities] = useState([]);
+  const [hoveredCrop, setHoveredCrop] = useState(null);
+
+  useEffect(() => {
+    authService.profile().then(setProfile).catch(() => {});
+    taskService.getTasks().then((data) => setActivities(data.result || [])).catch(() => setActivities([]));
+    farmService.getFarm({ suppressGlobalError: true })
+      .then((data) => data.result?.farm_id && analyticsService.cropByArea(data.result.farm_id))
+      .then((data) => data?.payload && setAnalytics(data.payload))
+      .catch(() => {});
+  }, []);
+
+  const displayName = profile?.name || profile?.nickname || profile?.username || 'Farmer';
+  const cropByArea = analytics?.cropByArea || [];
+  const chartColors = ['#0f5a43', '#258d68', '#8a5318', '#42d780', '#6b8e23'];
+
   return (
     <div className="db">
       {/* ------------------------------- greeting ----------------------------- */}
@@ -86,7 +98,7 @@ export default function Dashboard() {
           <div className="db__meta">
             <span className="db__metachip">
               <MapPin size={13} strokeWidth={2.1} />
-              Meadow Creek Valley
+              {profile?.location || 'Your farm'}
             </span>
             <span className="db__metasep">•</span>
             <span className="db__metachip db__metachip--plain">
@@ -97,7 +109,7 @@ export default function Dashboard() {
             <span className="db__metachip db__metachip--plain">45% Humidity</span>
           </div>
 
-          <h1 className="db__title">Good morning, Farmer Thomas</h1>
+          <h1 className="db__title">Good morning, {displayName}</h1>
           <p className="db__sub">
             Telemetry feeds are fully synced across all 6 production parcels.
             Conditions remain primed for late-spring field management.
@@ -171,7 +183,9 @@ export default function Dashboard() {
           <header className="panel__head">
             <div>
               <h2 className="panel__title">Crop Area Distribution</h2>
-              <p className="panel__sub">Allocation across 142.5 cultivated acres</p>
+              <p className="panel__sub">
+                Allocation across {analytics?.totalArea ?? 0} cultivated acres
+              </p>
             </div>
             <NavLink to="/fields" className="panel__link">
               View All Fields
@@ -179,39 +193,59 @@ export default function Dashboard() {
             </NavLink>
           </header>
 
-          <div className="dist__bar" role="img" aria-label="Crop allocation by share">
-            {CROPS.map(({ name, pct, color }) => (
-              <i
-                key={name}
-                style={{ width: `${pct}%`, background: color }}
-                title={`${name} ${pct}%`}
-              />
-            ))}
+          <div className="dist__donut-wrap" role="img" aria-label="Crop percentage distribution">
+            <div className="dist__donut">
+              <svg className="dist__donut-svg" viewBox="0 0 100 100" aria-hidden="true">
+                <circle className="dist__donut-track" cx="50" cy="50" r="38" />
+                {(() => {
+                  let offset = 0;
+                  return cropByArea.map(({ name, area, percentage }, index) => {
+                    const segment = (
+                      <circle
+                        key={name}
+                        className={`dist__donut-segment ${hoveredCrop?.name === name ? 'is-hovered' : ''}`}
+                        cx="50"
+                        cy="50"
+                        r="38"
+                        pathLength="100"
+                        stroke={chartColors[index % chartColors.length]}
+                        strokeDasharray={`${percentage} ${100 - percentage}`}
+                        strokeDashoffset={-offset}
+                        onMouseEnter={() => setHoveredCrop({ name, area, percentage })}
+                        onMouseLeave={() => setHoveredCrop(null)}
+                      />
+                    );
+                    offset += Number(percentage) || 0;
+                    return segment;
+                  });
+                })()}
+              </svg>
+              <div className="dist__donut-center">
+                <span>Cultivated Total</span>
+                <strong>{analytics?.totalArea ?? 0}</strong>
+                <small>ACRES</small>
+              </div>
+              {hoveredCrop && (
+                <div className="dist__tooltip">
+                  <strong>{hoveredCrop.name}</strong>
+                  <span>{hoveredCrop.percentage}% of cultivated area</span>
+                  <small>{hoveredCrop.area} Acres</small>
+                </div>
+              )}
+            </div>
           </div>
 
-          <div className="dist__legend">
-            {CROPS.map(({ name, pct, acres, color }) => (
-              <div key={name} className="legend">
+          <div className="dist__legend dist__legend--areas">
+            {cropByArea.map(({ name, area }, index) => (
+              <div key={name} className="legend legend--area">
                 <p className="legend__name">
-                  <i style={{ background: color }} aria-hidden="true" />
+                  <i style={{ background: chartColors[index % chartColors.length] }} aria-hidden="true" />
                   {name}
                 </p>
-                <p className="legend__pct">{pct}%</p>
-                <p className="legend__acres">{acres}</p>
+                <strong className="legend__acres">{area} Acres</strong>
               </div>
             ))}
           </div>
-
-          <figure className="dist__figure">
-            <img src={FIELD_IMG} alt="Satellite composite of cultivated parcels" />
-            <figcaption>
-              <span className="dist__sat">
-                <Satellite size={13} strokeWidth={2} />
-                Sector Sentinel Orbit Sync: 42 mins ago
-              </span>
-              <span className="dist__ndvi">NDVI 0.78</span>
-            </figcaption>
-          </figure>
         </article>
 
         {/* recent activities */}
@@ -228,24 +262,31 @@ export default function Dashboard() {
           </header>
 
           <ul className="recent__list">
-            {ACTIVITIES.map(({ Icon, title, where, note, time }) => (
+            {activities.length ? activities.map(({ title, description, status, createdAt, dueDate }) => (
               <li key={title} className="rrow">
                 <span className="ag-icon-tile rrow__icon">
-                  <Icon size={18} strokeWidth={1.9} />
+                  <ClipboardPen size={18} strokeWidth={1.9} />
                 </span>
 
                 <div className="rrow__body">
                   <div className="rrow__top">
                     <h3 className="rrow__title">{title}</h3>
-                    <span className="rrow__time">{time}</span>
+                    <span className="rrow__time">{new Date(createdAt || dueDate).toLocaleDateString()}</span>
                   </div>
-                  <p className="rrow__where">{where}</p>
-                  <p className="rrow__note">{note}</p>
+                  <p className="rrow__where">{status || 'Recorded activity'}</p>
+                  {description && <p className="rrow__note">{description}</p>}
                 </div>
               </li>
-            ))}
+            )) : (
+              <li className="rrow rrow--empty">
+                <div className="rrow__body">
+                  <h3 className="rrow__title">No activities recorded</h3>
+                  <p className="rrow__where">Your latest farm activities will appear here.</p>
+                </div>
+              </li>
+            )}
 
-            <li className="rrow rrow--node">
+            {false && <li className="rrow rrow--node">
               <span className="ag-icon-tile rrow__icon">
                 <Radio size={18} strokeWidth={1.9} />
               </span>
@@ -254,7 +295,7 @@ export default function Dashboard() {
                 <p className="rrow__where">Battery 94% • LoRa Mesh Active</p>
               </div>
               <i className="rrow__live" aria-hidden="true" />
-            </li>
+            </li>}
           </ul>
         </article>
       </section>

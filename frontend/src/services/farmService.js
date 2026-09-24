@@ -1,26 +1,20 @@
 import { authHeaders } from './authService';
+import { apiRequest } from './apiClient';
 
-const API_BASE_URL = 'http://localhost:3000/farm/details';
+const API_BASE_URL = '/farm/details';
 
 export const farmService = {
   /**
    * GET /farm/details/get
    * Returns { status, hasFarm, result: { farmName, fields: [...] } }
    */
-  getFarm: async () => {
-    const response = await fetch(`${API_BASE_URL}/get`, {
+  getFarm: async (requestOptions = {}) => {
+    return apiRequest(`${API_BASE_URL}/get`, {
       method: 'GET',
       headers: authHeaders(),
       credentials: 'include',
+      ...requestOptions,
     });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || data.msg || 'Failed to fetch farm data');
-    }
-
-    return data;
   },
 
   /**
@@ -28,20 +22,12 @@ export const farmService = {
    * Body: { farmName, fields: [{fieldName, fieldArea, areaUnit, mainCrops, soilType, waterAvailability, plantingDate, currentCropStage}] }
    */
   setupFarm: async (payload) => {
-    const response = await fetch(`${API_BASE_URL}/setup`, {
+    return apiRequest(`${API_BASE_URL}/setup`, {
       method: 'POST',
       headers: authHeaders(),
       credentials: 'include',
       body: JSON.stringify(payload),
     });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || data.msg || 'Failed to set up farm');
-    }
-
-    return data;
   },
 
   /**
@@ -49,19 +35,11 @@ export const farmService = {
    * Body: { fieldName, fieldArea, areaUnit, mainCrops, soilType, waterAvailability, plantingDate, currentCropStage }
    */
   addField: async (fieldPayload) => {
-    const response = await fetch(`${API_BASE_URL}/add-field`, {
+    return apiRequest(`${API_BASE_URL}/add-field`, {
       method: 'POST',
       headers: authHeaders(),
       credentials: 'include',
       body: JSON.stringify(fieldPayload),
     });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || data.msg || 'Failed to add field');
-    }
-
-    return data;
   },
 };

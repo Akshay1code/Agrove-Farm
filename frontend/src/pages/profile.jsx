@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Check,
   Copy,
@@ -14,11 +14,19 @@ import {
   User,
 } from 'lucide-react';
 import '../styles/profile.css';
+import { authService } from '../services/authService';
 
 export default function Profile() {
   const [isFlipped, setIsFlipped] = useState(false);
   const [isDualView, setIsDualView] = useState(false);
   const [copiedField, setCopiedField] = useState(null);
+  const [profile, setProfile] = useState(null);
+
+  useEffect(() => {
+    authService.profile().then(setProfile).catch(() => {});
+  }, []);
+
+  const displayName = profile?.name || profile?.nickname || profile?.username || 'Agrove User';
 
   const copyToClipboard = (text, fieldName, e) => {
     e.stopPropagation();
@@ -96,12 +104,12 @@ export default function Profile() {
             <div className={`dossier-flip-inner ${isFlipped ? 'is-flipped' : ''}`}>
               {/* Front Face */}
               <div className="dossier-face dossier-face--front">
-                <FrontCard onCopy={copyToClipboard} copiedField={copiedField} />
+                <FrontCard onCopy={copyToClipboard} copiedField={copiedField} profile={profile} />
               </div>
 
               {/* Back Face */}
               <div className="dossier-face dossier-face--back">
-                <ReverseCard onCopy={copyToClipboard} copiedField={copiedField} />
+                <ReverseCard onCopy={copyToClipboard} copiedField={copiedField} profile={profile} />
               </div>
             </div>
           </div>
@@ -114,7 +122,7 @@ export default function Profile() {
               <CreditCard size={13} />
               <span>Front Side</span>
             </div>
-            <FrontCard onCopy={copyToClipboard} copiedField={copiedField} />
+            <FrontCard onCopy={copyToClipboard} copiedField={copiedField} profile={profile} />
           </div>
 
           <div className="dossier-card-container">
@@ -122,7 +130,7 @@ export default function Profile() {
               <RotateCw size={13} />
               <span>Reverse Side</span>
             </div>
-            <ReverseCard onCopy={copyToClipboard} copiedField={copiedField} />
+            <ReverseCard onCopy={copyToClipboard} copiedField={copiedField} profile={profile} />
           </div>
         </div>
       )}
@@ -144,8 +152,9 @@ export default function Profile() {
 /* ==========================================================================
    FRONT CARD COMPONENT
    ========================================================================== */
-function FrontCard({ onCopy, copiedField }) {
-  const agId = 'AGRV 8842 9021 7364';
+function FrontCard({ onCopy, copiedField, profile }) {
+  const agId = profile?._id ? `AGRV ${String(profile._id).slice(-12)}` : 'AGRV pending';
+  const displayName = profile?.name || profile?.nickname || profile?.username || 'Agrove User';
 
   return (
     <div className="id-card id-card--front">
@@ -195,47 +204,47 @@ function FrontCard({ onCopy, copiedField }) {
         {/* Right Column: Identity Attributes */}
         <div className="id-card__info-col">
           {/* Full Legal Name */}
-          <div className="id-field id-field--name">
+          {displayName && <div className="id-field id-field--name">
             <span className="id-field__label">FULL LEGAL NAME / NOMBRE COMPLETO</span>
             <div className="id-field__val id-field__val--large">
-              Dr. Marcus Aurelius Vance{' '}
-              <span className="id-field__role">(Agronomist-in-Chief)</span>
+              {displayName}{' '}
+              <span className="id-field__role">(Farm operator)</span>
             </div>
-          </div>
+          </div>}
 
           {/* 2x2 Grid */}
           <div className="id-grid-2x2">
-            <div className="id-field">
+            {profile?.nickname && <div className="id-field">
               <span className="id-field__label">CALL-SIGN / NICKNAME</span>
-              <div className="id-field__val id-field__val--callsign">GreenPilot</div>
-            </div>
+              <div className="id-field__val id-field__val--callsign">{profile.nickname}</div>
+            </div>}
 
-            <div className="id-field">
+            {profile?.username && <div className="id-field">
               <span className="id-field__label">DOB / AGE / GENDER</span>
               <div className="id-field__val">14/05/1982 • 42 Yrs • Male (M)</div>
-            </div>
+            </div>}
 
-            <div className="id-field">
+            {profile?.username && <div className="id-field">
               <span className="id-field__label">USERNAME HANDLE</span>
-              <div className="id-field__val id-field__val--handle">@marcus.vance</div>
-            </div>
+              <div className="id-field__val id-field__val--handle">@{profile.username}</div>
+            </div>}
 
-            <div className="id-field">
+            {false && <div className="id-field">
               <span className="id-field__label">OPERATIONAL CLEARANCE</span>
               <div className="id-field__val id-field__val--clearance">
                 <ShieldCheck size={16} strokeWidth={2.4} />
                 <span>Master Cadastre Tier-IV</span>
               </div>
-            </div>
+            </div>}
           </div>
 
           {/* Designated Sector Allocation */}
-          <div className="id-field">
+          {profile?.location && <div className="id-field">
             <span className="id-field__label">DESIGNATED SECTOR ALLOCATION</span>
             <div className="id-field__val id-field__val--sector">
-              Valle Verde Agro-Hub • Sector 4B — Greenhouse Cluster &amp; Center Pivot 04
+              {profile.location}
             </div>
-          </div>
+          </div>}
 
           {/* Credential Inset Box */}
           <div className="id-card__cred-box">
@@ -290,7 +299,7 @@ function FrontCard({ onCopy, copiedField }) {
 /* ==========================================================================
    REVERSE CARD COMPONENT
    ========================================================================== */
-function ReverseCard({ onCopy, copiedField }) {
+function ReverseCard({ onCopy, copiedField, profile }) {
   const shaHash =
     'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 
@@ -374,12 +383,12 @@ function ReverseCard({ onCopy, copiedField }) {
           </div>
 
           {/* Encrypted Operator Mail */}
-          <div className="id-back-mail-row">
+          {profile?.email && <div className="id-back-mail-row">
             <Mail size={16} strokeWidth={2.2} className="id-back-mail-icon" />
             <span className="id-back-mail-label">OPERATOR ENCRYPTED MAIL:</span>
-            <span className="id-back-mail-value">marcus.vance@agrove-farms.io</span>
+            <span className="id-back-mail-value">{profile.email}</span>
             <span className="id-back-pgp-badge">PGP SIGNED</span>
-          </div>
+          </div>}
         </div>
 
         {/* Right Column: QR Code & Signature */}

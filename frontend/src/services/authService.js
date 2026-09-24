@@ -1,10 +1,12 @@
-const API_BASE_URL = 'http://localhost:3000/farm/auth';
+const API_BASE_URL = '/farm/auth';
+import { apiRequest } from './apiClient';
+import { authState } from '../stores/authStore';
 
 /** Persist the JWT access-token so farm/task services can attach it to requests */
 export const tokenStore = {
-  get: () => sessionStorage.getItem('ag_token'),
-  set: (t) => sessionStorage.setItem('ag_token', t),
-  clear: () => sessionStorage.removeItem('ag_token'),
+  get: authState.getToken,
+  set: authState.setToken,
+  clear: authState.clearToken,
 };
 
 /** Attach Authorization header if a token is available */
@@ -18,6 +20,16 @@ export const authHeaders = (extra = {}) => {
 };
 
 export const authService = {
+  refresh: async () => {
+    const response = await fetch(`${API_BASE_URL}/refresh`, {
+      method: 'GET',
+      credentials: 'include',
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || data.msg || 'Session expired');
+    if (data.token) tokenStore.set(data.token);
+    return data;
+  },
   login: async (username, password) => {
     const response = await fetch(`${API_BASE_URL}/signin`, {
       method: 'POST',
@@ -38,6 +50,14 @@ export const authService = {
     return data;
   },
 
+  profile: async () => {
+    return apiRequest(`${API_BASE_URL}/profile`, {
+      method: 'GET',
+      headers: authHeaders(),
+      credentials: 'include',
+    }).then((data) => data.result || data);
+  },
+
   signup: async (userData) => {
     const response = await fetch(`${API_BASE_URL}/signup`, {
       method: 'POST',
@@ -55,11 +75,14 @@ export const authService = {
   },
 
   logout: async () => {
-    await fetch(`${API_BASE_URL}/logout`, {
-      method: 'POST',
-      headers: authHeaders(),
-      credentials: 'include',
-    });
-    tokenStore.clear();
+    try {
+      await fetch(`${API_BASE_URL}/logout`, {
+        method: 'POST',
+        headers: authHeaders(),
+        credentials: 'include',
+      });
+    } finally {
+      tokenStore.clear();
+    }
   },
 };

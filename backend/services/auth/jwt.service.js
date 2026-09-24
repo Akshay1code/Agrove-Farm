@@ -19,4 +19,10 @@ let createTokens = (id,session_id)=>{
    }
 }
 
-module.exports= {createTokens}
+let verifyRefreshToken = (token)=> jwt.verify(token, SECRET)
+
+let createAccessToken = (id, session_id)=> jwt.sign({ id, session_id }, SECRET, {
+   expiresIn: "15m",
+})
+
+module.exports= {createTokens, verifyRefreshToken, createAccessToken}

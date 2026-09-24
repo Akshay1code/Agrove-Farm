@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowUpDown,
   BadgeCheck,
   Bug,
   Clock,
+  ClipboardPen,
   Download,
   Droplet,
   Leaf,
@@ -17,6 +18,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import '../styles/records.css';
+import { taskService } from '../services/taskService';
 
 const RANGES = ['This Week', 'This Month', 'All Time'];
 
@@ -97,10 +99,27 @@ export default function Records() {
   const [range, setRange] = useState('This Week');
   const [kind, setKind] = useState('all');
   const [query, setQuery] = useState('');
+  const [activities, setActivities] = useState([]);
+
+  useEffect(() => {
+    taskService.getTasks()
+      .then((data) => setActivities((data.result || []).map((task) => ({
+        id: task._id,
+        Icon: ClipboardPen,
+        title: task.title,
+        when: new Date(task.createdAt || task.dueDate).toLocaleString(),
+        place: 'Farm activity',
+        tag: task.status || 'Recorded',
+        tone: task.status === 'Completed' ? 'green' : 'grey',
+        kind: task.priority || 'Activity',
+        note: task.description || 'No additional notes recorded.',
+      }))))
+      .catch(() => setActivities([]));
+  }, []);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return ROWS.filter((row) => {
+    return activities.filter((row) => {
       const matchesKind = kind === 'all' || row.kind === kind;
       const matchesQuery =
         !q ||
@@ -110,7 +129,7 @@ export default function Records() {
           .includes(q);
       return matchesKind && matchesQuery;
     });
-  }, [kind, query]);
+  }, [activities, kind, query]);
 
   return (
     <div className="rec">
@@ -210,7 +229,7 @@ export default function Records() {
             aria-pressed={kind === 'all'}
             onClick={() => setKind('all')}
           >
-            All Activities ({ROWS.length})
+            All Activities ({activities.length})
           </button>
           {FILTERS.map((label) => (
             <button
@@ -283,7 +302,7 @@ export default function Records() {
 
         <footer className="rec__foot">
           <p>
-            Showing {rows.length} of {ROWS.length} total operational field events
+            Showing {rows.length} of {activities.length} total operational field events
           </p>
           <div className="rec__pager">
             <button type="button" disabled>
