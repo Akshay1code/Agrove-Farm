@@ -5,8 +5,7 @@ let handleSetupFarm = async (req, res, next) => {
         let farm = await farmService.setupFarmService(req.body, req.user.id)
         res.status(201).json({
             status: true,
-            msg: "Farm details saved successfully",
-            result: farm
+            msg: "Farm details saved successfully"
         })
     }
     catch (err) {

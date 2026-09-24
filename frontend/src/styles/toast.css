@@ -1,0 +1,171 @@
+/* ==========================================================================
+   Agrove — custom react-toastify overrides
+   Matches global design tokens from index.css
+   ========================================================================== */
+
+/* ── Container ─────────────────────────────────────────────────────────── */
+.Toastify__toast-container {
+  width: 340px;
+  padding: 0;
+  font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+/* ── Base toast ─────────────────────────────────────────────────────────── */
+.Toastify__toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-900);
+  box-shadow: 0 8px 28px rgba(16, 37, 28, 0.12), 0 2px 6px rgba(16, 37, 28, 0.06);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  min-height: auto;
+  backdrop-filter: blur(8px);
+}
+
+/* ── Toast body ─────────────────────────────────────────────────────────── */
+.Toastify__toast-body {
+  padding: 0;
+  margin: 0;
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+/* ── Icon column ────────────────────────────────────────────────────────── */
+.Toastify__toast-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  margin-top: 1px;
+}
+
+/* ── SUCCESS ────────────────────────────────────────────────────────────── */
+.Toastify__toast--success {
+  border-color: #c3e6cb;
+  background: #f3fbf5;
+}
+
+.Toastify__toast--success .Toastify__toast-icon {
+  background: var(--green-100);
+  color: var(--green-700);
+}
+
+.Toastify__toast--success .Toastify__progress-bar {
+  background: var(--green-500);
+}
+
+/* ── ERROR ──────────────────────────────────────────────────────────────── */
+.Toastify__toast--error {
+  border-color: #f5c6cb;
+  background: #fff8f7;
+}
+
+.Toastify__toast--error .Toastify__toast-icon {
+  background: var(--red-bg);
+  color: #b3261e;
+}
+
+.Toastify__toast--error .Toastify__progress-bar {
+  background: var(--red-500);
+}
+
+/* ── WARNING ────────────────────────────────────────────────────────────── */
+.Toastify__toast--warning {
+  border-color: #fde8c4;
+  background: #fffcf5;
+}
+
+.Toastify__toast--warning .Toastify__toast-icon {
+  background: var(--amber-bg);
+  color: var(--amber-ink);
+}
+
+.Toastify__toast--warning .Toastify__progress-bar {
+  background: #f59e0b;
+}
+
+/* ── INFO ───────────────────────────────────────────────────────────────── */
+.Toastify__toast--info {
+  border-color: #c3d9f5;
+  background: #f5f9ff;
+}
+
+.Toastify__toast--info .Toastify__toast-icon {
+  background: var(--blue-bg);
+  color: #2563eb;
+}
+
+.Toastify__toast--info .Toastify__progress-bar {
+  background: #3b82f6;
+}
+
+/* ── Progress bar ───────────────────────────────────────────────────────── */
+.Toastify__progress-bar {
+  height: 3px;
+  border-radius: 0 0 14px 14px;
+  opacity: 0.85;
+}
+
+/* ── Close button ───────────────────────────────────────────────────────── */
+.Toastify__close-button {
+  color: var(--ink-400);
+  opacity: 1;
+  align-self: flex-start;
+  padding: 2px;
+  border-radius: 6px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.Toastify__close-button:hover {
+  color: var(--ink-800);
+  background: var(--surface-sunken);
+}
+
+/* ── Slide-in animation ─────────────────────────────────────────────────── */
+@keyframes agrove-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(20px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes agrove-toast-out {
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(20px) scale(0.95);
+  }
+}
+
+.Toastify__toast--animate-enter {
+  animation: agrove-toast-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.Toastify__toast--animate-exit {
+  animation: agrove-toast-out 0.22s ease-in forwards;
+}
+
+/* ── Text styling inside toast ──────────────────────────────────────────── */
+.Toastify__toast-body > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}

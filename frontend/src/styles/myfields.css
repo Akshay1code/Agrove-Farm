@@ -429,3 +429,31 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+/* loading state */
+.mf--loading { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; min-height:320px; color:var(--ink-400); font-size:14px; font-weight:500; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.mf__spinner { animation:spin 0.9s linear infinite; color:var(--green-600); }
+
+/* empty state */
+.mf__empty { grid-column:1/-1; display:flex; flex-direction:column; align-items:center; gap:12px; padding:56px 0; color:var(--ink-300); font-size:13.5px; font-weight:500; }
+
+/* plain figure banner (no image) */
+.fcd__figure--plain { background:linear-gradient(135deg,var(--green-50) 0%,var(--green-100) 100%); border:1px solid var(--line-soft); }
+.fcd__banner { position:absolute; inset:0; display:grid; place-items:center; color:var(--green-400); }
+.fcd__figure--plain .fcd__acres { color:var(--green-900); text-shadow:none; font-weight:700; }
+
+/* modal backdrop */
+.mf__modal-backdrop { position:fixed; inset:0; z-index:60; background:rgba(16,37,28,0.38); backdrop-filter:blur(3px); display:grid; place-items:center; padding:24px; animation:overlay-fade-in 0.22s ease; }
+
+/* modal box */
+.mf__modal { width:min(640px,100%); background:var(--surface); border-radius:var(--r-xl); border:1px solid var(--line); box-shadow:var(--shadow-lg); padding:32px; max-height:90vh; overflow-y:auto; animation:modal-slide-in 0.28s cubic-bezier(0.22,1,0.36,1); }
+@keyframes modal-slide-in { from { opacity:0; transform:translateY(18px) scale(0.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+.mf__modal-title { font-size:22px; font-weight:800; letter-spacing:-0.02em; color:var(--green-900); margin-bottom:22px; }
+.mf__modal-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.mf__field { display:flex; flex-direction:column; gap:7px; }
+.mf__field span { font-size:12.5px; font-weight:700; color:var(--ink-800); }
+.mf__field small { font-weight:400; color:var(--ink-400); }
+.mf__field input, .mf__field select { height:44px; padding:0 13px; border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface-muted); font-size:13.5px; color:var(--ink-900); transition:border-color 0.16s ease,box-shadow 0.16s ease; outline:none; }
+.mf__field input:focus, .mf__field select:focus { border-color:var(--green-500); box-shadow:0 0 0 3px rgba(34,160,107,0.14); background:var(--surface); }
+.mf__modal-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; padding-top:18px; border-top:1px solid var(--line-soft); }
+@media (max-width:520px) { .mf__modal-grid { grid-template-columns:1fr; } }

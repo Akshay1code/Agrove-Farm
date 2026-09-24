@@ -8,6 +8,7 @@ import Records from './pages/records';
 import Advisory from './pages/advisory';
 import Auth from './pages/auth';
 import Profile from './pages/profile';
+import ForgotUsername from './pages/forgot-username';
 import ErrorPages from './components/ErrorPages';
 
 export default function App() {
@@ -19,6 +20,7 @@ export default function App() {
 
         {/* Authentication */}
         <Route path="/auth" element={<Auth />} />
+        <Route path="/forgot-username" element={<ForgotUsername />} />
 
         {/* Dashboard and related pages */}
         <Route

@@ -19,17 +19,35 @@
   padding: 18px 14px 16px;
   background: var(--bg-sidebar);
   border-right: 1px solid var(--line-soft);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sb__brand {
   position: relative;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
   min-height: 34px;
   padding: 0 4px;
   margin-bottom: 22px;
+}
+
+.sb__close {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  color: var(--ink-500);
+  transition: background 0.15s ease, color 0.15s ease;
+  margin-left: auto;
+}
+
+.sb__close:hover {
+  background: var(--surface-sunken);
+  color: var(--ink-900);
 }
 
 /* the spec annotation shown in the mock, clipped to two lines */
@@ -424,9 +442,69 @@
   padding: 22px;
 }
 
+/* ─── Hamburger button (topbar) ────────────────────────────────────────── */
+.tb__hamburger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink-700);
+  flex: none;
+  transition: background 0.15s ease;
+}
+
+.tb__hamburger:hover {
+  background: var(--surface-muted);
+}
+
+/* ─── Sidebar overlay (mobile) ─────────────────────────────────────────── */
+.sb__overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  background: rgba(16, 37, 28, 0.35);
+  backdrop-filter: blur(2px);
+  animation: overlay-fade-in 0.25s ease;
+}
+
+@keyframes overlay-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ─── Responsive breakpoint ────────────────────────────────────────────── */
 @media (max-width: 1080px) {
+  /* Sidebar: hidden off-screen by default, slides in when open */
   .sb {
-    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 40;
+    height: 100vh;
+    transform: translateX(-100%);
+    box-shadow: none;
+  }
+
+  .sb--open {
+    transform: translateX(0);
+    box-shadow: 4px 0 32px rgba(16, 37, 28, 0.18);
+  }
+
+  .sb__close {
+    display: flex;
+  }
+
+  .sb__overlay {
+    display: block;
+  }
+
+  .tb__hamburger {
+    display: flex;
   }
 
   .tb__weather,

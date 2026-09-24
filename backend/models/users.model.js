@@ -12,7 +12,10 @@ const userSchema = new mongoose.Schema({
             minlength:10,
             maxlength:10
         },
-    email: String,
+    email: {
+        type:String,
+        unique:true
+    },
     password: String,
     age: Number,
     dashboardTaskLimit: {

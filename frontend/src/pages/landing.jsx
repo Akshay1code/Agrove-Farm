@@ -21,10 +21,7 @@ import '../styles/landing.css';
 
 const NAV = [
   { to: '/', label: 'Home' },
-  { to: '/dashboard', label: 'Dashboard' },
-  { to: '/fields', label: 'My Fields' },
-  { to: '/activities', label: 'Activities' },
-  { to: '/advisory', label: 'Advisory' },
+  { to: '/about', label: 'About' },
 ];
 
 const HERO_STATS = [
@@ -91,32 +88,6 @@ export default function Landing() {
         </div>
 
         <div className="lp__navright">
-          <label className="lp__search ag-search">
-            <Search size={16} strokeWidth={2} />
-            <input type="search" placeholder="Search..." />
-          </label>
-
-          <div className="lp__weather">
-            <Sun size={17} strokeWidth={1.9} />
-            <span>
-              <strong>24°C</strong>
-              <small>Clear</small>
-            </span>
-          </div>
-
-          <button
-            className="lp__bell"
-            type="button"
-            aria-label="Notifications"
-          >
-            <Bell size={18} strokeWidth={1.9} />
-          </button>
-
-          <div className="lp__user">
-            <span className="lp__avatar">Prot</span>
-            <span className="lp__username">Thomas</span>
-          </div>
-
           <NavLink to="/auth" className="lp__signin">
             <LogIn size={15} strokeWidth={2.2} />
             Sign in
@@ -151,7 +122,7 @@ export default function Landing() {
             </p>
 
             <div className="hero__cta">
-              <NavLink to="/auth" className="ag-btn ag-btn--primary hero__btn">
+              <NavLink to="/auth" state={{ mode: 'signup' }} className="ag-btn ag-btn--primary hero__btn">
                 Get Started Free
                 <ArrowRight size={17} strokeWidth={2.2} />
               </NavLink>

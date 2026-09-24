@@ -1,4 +1,4 @@
-let authService = require('../services/auth.service.js')
+let authService = require('../services/auth/auth.service.js')
 
 let handleSignup = async (req,res,next)=>{
     try {
@@ -15,7 +15,7 @@ let handleSignup = async (req,res,next)=>{
 
 let handleLogin = async (req,res,next)=>{
     try{
-        let result = await authService.loginService(req.body)
+        let result = await authService.loginService(req)
         res.cookie("refreshToken", result.refreshtoken, {
             httpOnly: true,
             secure: true,
@@ -98,4 +98,22 @@ let handleVerifyOtp = async (req,res,next)=>{
     }
 }
 
-module.exports ={handleSignup,handleLogin,handleUpdate,handleDelete,handleProfile,handleOtpCreate,handleVerifyOtp}
+let handleLogout = async(req,res,next)=>{
+    try{
+        let result = await authService.logoutService(req)
+        res.clearCookie("refreshToken", {
+        httpOnly: true,
+        secure: true,
+        sameSite: "none"
+    });
+        res.status(200).json({
+            status:true,
+            msg:"Logout Successfull"
+        })
+    }
+    catch(err){
+        next(err)
+    }
+}
+
+module.exports ={handleSignup,handleLogin,handleUpdate,handleDelete,handleProfile,handleOtpCreate,handleVerifyOtp,handleLogout}
