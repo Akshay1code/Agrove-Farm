@@ -79,7 +79,8 @@ let verifyOtpService = async (req)=>{
         await OTP.deleteOne({email:email})
         throw new AppError("OTP Expired Please Try Again",410)
     }
-    if(data.otp !== otp){
+    console.log(data.otp,"  ",otp)
+    if(String(data.otp) !== String(otp)){
          throw new AppError("OTP doesn't Match",401)
     }
     await OTP.deleteOne({email:email})  

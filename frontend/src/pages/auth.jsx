@@ -59,7 +59,8 @@ export default function Auth() {
       toast.success('Logged in successfully!');
       navigate('/dashboard');
     } catch (error) {
-      toast.error(error.message || 'Failed to login');
+      console.log(error)
+      toast.error(error || 'Failed to login');
     }
   };
 

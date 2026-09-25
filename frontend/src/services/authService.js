@@ -74,6 +74,28 @@ export const authService = {
     return data;
   },
 
+  sendSignupOtp: async (email) => {
+    const response = await fetch(`${API_BASE_URL}/create-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || data.msg || 'Unable to send OTP');
+    return data;
+  },
+
+  verifySignupOtp: async (email, otp) => {
+    const response = await fetch(`${API_BASE_URL}/verify-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, otp: String(otp) }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || data.msg || 'Invalid OTP');
+    return data;
+  },
+
   logout: async () => {
     try {
       await fetch(`${API_BASE_URL}/logout`, {
