@@ -14,7 +14,6 @@ import {
   MapPin,
   Phone,
   Smile,
-  Sprout,
 } from 'lucide-react';
 import '../styles/signup-wizard.css';
 
@@ -43,7 +42,7 @@ const STEPS = [
     shortLabel: 'Digital Identity',
     icon: Fingerprint,
     title: 'Create your Agrove digital identity',
-    fields: ['username', 'email'],
+    fields: ['email'],
   },
   {
     key: 'security',
@@ -61,7 +60,6 @@ const emptyForm = {
   age: '',
   location: '',
   mobileNo: '',
-  username: '',
   email: '',
   password: '',
   confirmPassword: '',
@@ -79,8 +77,6 @@ function validateField(key, value, form) {
     case 'mobileNo':
       if (!value.trim()) return 'Please enter your mobile number.';
       return /^\d{10}$/.test(value.trim()) ? '' : 'Enter a valid 10-digit mobile number.';
-    case 'username':
-      return value.trim().length >= 3 ? '' : 'Choose a username with at least 3 characters.';
     case 'email':
       if (!value.trim()) return 'Please enter your email.';
       return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) ? '' : 'Enter a valid email address.';
@@ -99,6 +95,12 @@ export default function SignupWizard({ onBackToLogin }) {
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [isOtpOpen, setIsOtpOpen] = useState(false);
+  const [isOtpVerified, setIsOtpVerified] = useState(false);
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [createdUsername, setCreatedUsername] = useState('');
 
   const step = STEPS[activeIndex];
   const isLast = activeIndex === STEPS.length - 1;
@@ -139,12 +141,53 @@ export default function SignupWizard({ onBackToLogin }) {
       return;
     }
     
+    if (step.key === 'identity-digital' && !isOtpVerified) {
+      setErrors((prev) => ({ ...prev, email: 'Verify your email before continuing.' }));
+      return;
+    }
+
     try {
-      await authService.signup(form);
+      const result = await authService.signup(form);
+      setCreatedUsername(result.username || '');
       toast.success('Account created successfully! You can now log in.');
-      onBackToLogin();
     } catch (error) {
       toast.error(error.message || 'Failed to sign up');
+    }
+  };
+
+  const handleSendOtp = async () => {
+    const message = validateField('email', form.email, form);
+    if (message) {
+      setErrors((prev) => ({ ...prev, email: message }));
+      return;
+    }
+    setIsSendingOtp(true);
+    try {
+      await authService.sendSignupOtp(form.email.trim());
+      setOtp('');
+      setIsOtpOpen(true);
+      toast.success('OTP sent to your email.');
+    } catch (error) {
+      toast.error(error.message || 'Unable to send OTP');
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
+
+  const handleVerifyOtp = async (event) => {
+    event.preventDefault();
+    if (!/^\d{6}$/.test(otp)) return;
+    setIsVerifyingOtp(true);
+    try {
+      await authService.verifySignupOtp(form.email.trim(), otp);
+      setIsOtpVerified(true);
+      setIsOtpOpen(false);
+      setActiveIndex((index) => index + 1);
+      toast.success('Email verified.');
+    } catch (error) {
+      toast.error(error.message || 'Invalid OTP');
+    } finally {
+      setIsVerifyingOtp(false);
     }
   };
 
@@ -306,23 +349,6 @@ export default function SignupWizard({ onBackToLogin }) {
                     {s.key === 'identity-digital' && (
                       <>
                         <label className="wiz__field">
-                          <span>Choose your unique farmer handle *</span>
-                          <div className="wiz__input">
-                            <Sprout size={16} />
-                            <input
-                              type="text"
-                              placeholder="e.g. ramesh_krishi"
-                              value={form.username}
-                              onChange={(e) => setField('username', e.target.value.replace(/\s+/g, '_'))}
-                            />
-                          </div>
-                          <em className="wiz__hint-text">
-                            {form.username ? `Your handle: @${form.username}` : 'This becomes your unique Agrove ID.'}
-                          </em>
-                          {errors.username && <p className="wiz__error">{errors.username}</p>}
-                        </label>
-
-                        <label className="wiz__field">
                           <span>Where can we send your advisory updates? *</span>
                           <div className="wiz__input">
                             <Mail size={16} />
@@ -333,6 +359,13 @@ export default function SignupWizard({ onBackToLogin }) {
                               onChange={(e) => setField('email', e.target.value)}
                             />
                           </div>
+                          {isOtpVerified ? (
+                            <em className="wiz__verified">Email verified</em>
+                          ) : (
+                            <button type="button" className="wiz__otp-button" onClick={handleSendOtp} disabled={isSendingOtp}>
+                              {isSendingOtp ? 'Sending OTP...' : 'Send OTP'} <ArrowRight size={14} />
+                            </button>
+                          )}
                           {errors.email && <p className="wiz__error">{errors.email}</p>}
                         </label>
                       </>
@@ -400,6 +433,8 @@ export default function SignupWizard({ onBackToLogin }) {
                         <button type="submit" className="wiz__primary">
                           Create Account <ArrowRight size={15} />
                         </button>
+                      ) : s.key === 'identity-digital' ? (
+                        <span />
                       ) : (
                         <button
                           type="button"
@@ -423,7 +458,34 @@ export default function SignupWizard({ onBackToLogin }) {
             Log In to Advisory <ArrowRight size={14} />
           </button>
         </p>
+
+        {createdUsername && (
+          <div className="wiz__success-overlay" role="status">
+            <div className="wiz__success-card">
+            <span className="wiz__success-kicker">Agrove ID created</span>
+            <strong>@{createdUsername}</strong>
+            <p>Save this username. You will use it to log in to Agrove.</p>
+            <button type="button" className="wiz__primary" onClick={onBackToLogin}>Continue to login <ArrowRight size={15} /></button>
+            </div>
+          </div>
+        )}
       </div>
+
+      {isOtpOpen && (
+        <div className="wiz__modal-backdrop">
+          <div className="wiz__modal" role="dialog" aria-modal="true" aria-labelledby="otp-title">
+            <button type="button" className="wiz__modal-close" onClick={() => setIsOtpOpen(false)} aria-label="Close OTP dialog">×</button>
+            <span className="wiz__icon-badge"><Mail size={16} /></span>
+            <p className="wiz__kicker">EMAIL VERIFICATION</p>
+            <h2 id="otp-title">Enter your six digit OTP</h2>
+            <p>We sent a verification code to <strong>{form.email}</strong>.</p>
+            <form onSubmit={handleVerifyOtp}>
+              <input className="wiz__otp-input" inputMode="numeric" maxLength={6} autoFocus value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} placeholder="000000" aria-label="One time password" />
+              <button type="submit" className="wiz__primary" disabled={isVerifyingOtp || otp.length !== 6}>{isVerifyingOtp ? 'Verifying...' : 'Verify email'} <ArrowRight size={15} /></button>
+            </form>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
