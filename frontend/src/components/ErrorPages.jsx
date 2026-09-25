@@ -138,39 +138,11 @@ export default function ErrorPages({ code = 404 }) {
   const error = ERROR_CONFIG[String(code)] || ERROR_CONFIG[404];
 
   const handlePrimary = () => {
-    if (error.code === '401') {
-      /*
-       * Your current Agrove frontend does not have a /login route yet.
-       * For now, return to the landing page.
-       */
-      navigate('/');
-      return;
-    }
-
-    if (error.code === '404') {
-      navigate('/dashboard');
-      return;
-    }
-
-    if (error.code === '500') {
-      window.location.reload();
-    }
+    navigate(-1);
   };
 
   const handleSecondary = () => {
-    if (error.code === '401') {
-      navigate('/');
-      return;
-    }
-
-    if (error.code === '404') {
-      navigate('/fields');
-      return;
-    }
-
-    if (error.code === '500') {
-      navigate('/dashboard');
-    }
+    navigate(-1);
   };
 
   const getIcon = () => {

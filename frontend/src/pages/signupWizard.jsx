@@ -108,12 +108,20 @@ export default function SignupWizard({ onBackToLogin }) {
   const setField = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     if (errors[key]) setErrors((prev) => ({ ...prev, [key]: '' }));
+    if (key === 'email') {
+      setIsOtpVerified(false);
+      setOtp('');
+    }
   };
 
   const goTo = (index) => {
     if (index < 0 || index >= STEPS.length || index === activeIndex) return;
     if (index < activeIndex) {
       setActiveIndex(index);
+      return;
+    }
+    if (step.key === 'identity-digital' && !isOtpVerified) {
+      setErrors((prev) => ({ ...prev, email: 'Verify your email before continuing.' }));
       return;
     }
     // Moving forward validates every field on the current step first.
@@ -141,7 +149,7 @@ export default function SignupWizard({ onBackToLogin }) {
       return;
     }
     
-    if (step.key === 'identity-digital' && !isOtpVerified) {
+    if (!isOtpVerified) {
       setErrors((prev) => ({ ...prev, email: 'Verify your email before continuing.' }));
       return;
     }
@@ -206,6 +214,23 @@ export default function SignupWizard({ onBackToLogin }) {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeIndex, form]);
+
+  if (createdUsername) {
+    return (
+      <main className="auth wiz-page">
+        <div className="wiz">
+          <div className="wiz__success-card wiz__success-card--page" role="status">
+            <span className="wiz__success-kicker">Account created successfully</span>
+            <strong>@{createdUsername}</strong>
+            <p>This is your Agrove username. Use it to log in to your account.</p>
+            <button type="button" className="wiz__primary" onClick={onBackToLogin}>
+              Continue to login <ArrowRight size={15} />
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="auth wiz-page">

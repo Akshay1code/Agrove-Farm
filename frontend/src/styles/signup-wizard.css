@@ -268,6 +268,7 @@
 .wiz__otp-input:focus { border-color: var(--agrove-primary); box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.18); }
 .wiz__success-overlay { position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; padding: 20px; background: rgba(8, 35, 16, 0.32); backdrop-filter: blur(4px); }
 .wiz__success-card { width: min(410px, 100%); padding: 28px 22px; border: 1px solid var(--agrove-border); border-radius: 18px; background: var(--agrove-surface); box-shadow: 0 24px 70px rgba(8, 35, 16, 0.25); text-align: center; }
+.wiz__success-card--page { margin: auto; }
 .wiz__success-kicker { display: block; color: var(--agrove-dark-green); font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
 .wiz__success-card strong { display: block; margin-top: 8px; color: var(--agrove-deep-green); font-size: 24px; }
 .wiz__success-card p { margin: 8px 0 16px; color: var(--agrove-muted); font-size: 11px; }
