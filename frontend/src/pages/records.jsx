@@ -215,7 +215,11 @@ export default function Records() {
               <ArrowUpDown size={16} strokeWidth={2} />
               Sorted by Newest
             </button>
-            <button type="button" className="ag-btn ag-btn--white rec__tbbtn">
+            <button
+              type="button"
+              className="ag-btn ag-btn--white rec__tbbtn"
+              onClick={() => taskService.exportActivitiesCsv().catch(() => {})}
+            >
               <Download size={16} strokeWidth={2} />
               Export Log
             </button>
