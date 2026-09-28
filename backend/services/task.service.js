@@ -115,11 +115,17 @@ let setDashboardLimitService = async (limit, userId) => {
     return user.dashboardTaskLimit;
 }
 
+let getAllTasksForExportService = async (userId) => {
+    let tasks = await Task.find({ user: userId }).sort({ createdAt: -1 });
+    return tasks;
+}
+
 module.exports = {
     createTaskService,
     getTasksService,
     getTaskByIdService,
     updateTaskService,
     deleteTaskService,
-    setDashboardLimitService
+    setDashboardLimitService,
+    getAllTasksForExportService
 }

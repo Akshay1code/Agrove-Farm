@@ -1,4 +1,14 @@
 let taskService = require('../services/task.service.js')
+let { sendCsv } = require('../utils/exportCSV.util.js')
+
+const TASK_EXPORT_COLUMNS = [
+    { header: 'Title', key: 'title' },
+    { header: 'Description', key: 'description' },
+    { header: 'Priority', key: 'priority' },
+    { header: 'Status', key: 'status' },
+    { header: 'Due Date', value: (row) => row.dueDate ? new Date(row.dueDate).toLocaleDateString() : '' },
+    { header: 'Logged On', value: (row) => row.createdAt ? new Date(row.createdAt).toLocaleString() : '' },
+]
 
 let handleCreateTask = async (req, res, next) => {
     try {
@@ -83,11 +93,22 @@ let handleSetDashboardLimit = async (req, res, next) => {
     }
 }
 
+let handleExportTasks = async (req, res, next) => {
+    try {
+        let tasks = await taskService.getAllTasksForExportService(req.user.id)
+        sendCsv(res, `agrove-activities-${Date.now()}.csv`, TASK_EXPORT_COLUMNS, tasks)
+    }
+    catch (err) {
+        next(err)
+    }
+}
+
 module.exports = {
     handleCreateTask,
     handleGetTasks,
     handleGetTaskById,
     handleUpdateTask,
     handleDeleteTask,
-    handleSetDashboardLimit
+    handleSetDashboardLimit,
+    handleExportTasks
 }

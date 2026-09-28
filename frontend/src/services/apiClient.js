@@ -54,3 +54,29 @@ export async function apiRequest(url, options = {}, canRefresh = true) {
   return data;
 }
 import { authState } from '../stores/authStore';
+
+// Generic file-download helper. Unlike apiRequest, this doesn't parse the
+// response as JSON - it streams the response as a blob and triggers a
+// browser download. Any export feature (activities, yield, anything else)
+// can reuse this with its own url/filename - it never needs to change.
+export async function downloadFile(url, filename) {
+  const response = await fetch(url, {
+    method: 'GET',
+    credentials: 'include',
+    headers: authState.getToken() ? { Authorization: `Bearer ${authState.getToken()}` } : {},
+  });
+
+  if (!response.ok) {
+    throw new ApiError('Failed to download file', response.status);
+  }
+
+  const blob = await response.blob();
+  const downloadUrl = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = downloadUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(downloadUrl);
+}
