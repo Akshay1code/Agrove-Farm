@@ -1,28 +1,53 @@
 const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema({
-    name: String,
-    nickname:String,
-    username:String,
-    location:String,
-    mobileNo: {
-            type: String,
-            required: true,
-            unique: true,
-            minlength:10,
-            maxlength:10
-        },
-    email: {
-        type:String,
-        unique:true
+    name: {
+        type: String,
+        required: true,
+        trim: true,
     },
-    password: String,
-    age: Number,
+    nickname: {
+        type: String,
+        trim: true,
+        default: "",
+    },
+    username: {
+        type: String,
+        unique: true,
+        trim: true,
+    },
+    location: {
+        type: String,
+        trim: true,
+    },
+    mobileNo: {
+        type: String,
+        required: true,
+        unique: true,
+        minlength: 10,
+        maxlength: 10,
+        trim: true,
+    },
+    email: {
+        type: String,
+        required: true,
+        unique: true,
+        trim: true,
+        lowercase: true,
+    },
+    password: {
+        type: String,
+        required: true,
+    },
+    age: {
+        type: Number,
+        default: null,
+    },
     dashboardTaskLimit: {
         type: Number,
         default: 5
     },
-    },{timestamps: true}
+}, { timestamps: true }
 );
 
 const Users = mongoose.model("Users", userSchema);

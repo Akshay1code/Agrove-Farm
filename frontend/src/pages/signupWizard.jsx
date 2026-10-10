@@ -100,6 +100,7 @@ export default function SignupWizard({ onBackToLogin }) {
   const [isOtpVerified, setIsOtpVerified] = useState(false);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdUsername, setCreatedUsername] = useState('');
 
   const step = STEPS[activeIndex];
@@ -139,6 +140,8 @@ export default function SignupWizard({ onBackToLogin }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (isSubmitting) return;
+
     const stepErrors = {};
     step.fields.forEach((key) => {
       const message = validateField(key, form[key], form);
@@ -154,12 +157,34 @@ export default function SignupWizard({ onBackToLogin }) {
       return;
     }
 
+    setIsSubmitting(true);
     try {
-      const result = await authService.signup(form);
+      const payload = {
+        name: form.name.trim(),
+        nickname: form.nickname.trim(),
+        location: form.location.trim(),
+        mobileNo: form.mobileNo.replace(/\s+/g, '').trim(),
+        email: form.email.trim().toLowerCase(),
+        password: form.password,
+        age: form.age ? Number(form.age) : undefined,
+      };
+
+      const result = await authService.signup(payload);
       setCreatedUsername(result.username || '');
       toast.success('Account created successfully! You can now log in.');
     } catch (error) {
-      toast.error(error.message || 'Failed to sign up');
+      const errorMsg = error.message || 'Failed to sign up';
+      toast.error(errorMsg);
+
+      if (/email/i.test(errorMsg)) {
+        setErrors((prev) => ({ ...prev, email: errorMsg }));
+      } else if (/mobile/i.test(errorMsg)) {
+        setErrors((prev) => ({ ...prev, mobileNo: errorMsg }));
+      } else if (/username/i.test(errorMsg)) {
+        setErrors((prev) => ({ ...prev, username: errorMsg }));
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -176,7 +201,11 @@ export default function SignupWizard({ onBackToLogin }) {
       setIsOtpOpen(true);
       toast.success('OTP sent to your email.');
     } catch (error) {
-      toast.error(error.message || 'Unable to send OTP');
+      const errorMsg = error.message || 'Unable to send OTP';
+      toast.error(errorMsg);
+      if (/email/i.test(errorMsg)) {
+        setErrors((prev) => ({ ...prev, email: errorMsg }));
+      }
     } finally {
       setIsSendingOtp(false);
     }
@@ -223,7 +252,7 @@ export default function SignupWizard({ onBackToLogin }) {
             <span className="wiz__success-kicker">Account created successfully</span>
             <strong>@{createdUsername}</strong>
             <p>This is your Agrove username. Use it to log in to your account.</p>
-            <button type="button" className="wiz__primary" onClick={onBackToLogin}>
+            <button type="button" className="wiz__primary" onClick={() => onBackToLogin?.(createdUsername)}>
               Continue to login <ArrowRight size={15} />
             </button>
           </div>
@@ -455,8 +484,8 @@ export default function SignupWizard({ onBackToLogin }) {
                         <span />
                       )}
                       {isLast ? (
-                        <button type="submit" className="wiz__primary">
-                          Create Account <ArrowRight size={15} />
+                        <button type="submit" className="wiz__primary" disabled={isSubmitting}>
+                          {isSubmitting ? 'Creating Account...' : 'Create Account'} <ArrowRight size={15} />
                         </button>
                       ) : s.key === 'identity-digital' ? (
                         <span />
@@ -479,7 +508,7 @@ export default function SignupWizard({ onBackToLogin }) {
 
         <p className="wiz__switch">
           Already registered with Agrove?{' '}
-          <button type="button" onClick={onBackToLogin}>
+          <button type="button" onClick={() => onBackToLogin?.()}>
             Log In to Advisory <ArrowRight size={14} />
           </button>
         </p>
@@ -490,7 +519,7 @@ export default function SignupWizard({ onBackToLogin }) {
             <span className="wiz__success-kicker">Agrove ID created</span>
             <strong>@{createdUsername}</strong>
             <p>Save this username. You will use it to log in to Agrove.</p>
-            <button type="button" className="wiz__primary" onClick={onBackToLogin}>Continue to login <ArrowRight size={15} /></button>
+            <button type="button" className="wiz__primary" onClick={() => onBackToLogin?.(createdUsername)}>Continue to login <ArrowRight size={15} /></button>
             </div>
           </div>
         )}

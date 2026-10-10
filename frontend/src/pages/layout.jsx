@@ -2,15 +2,12 @@ import { useState, useRef, useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   Bell,
-  Leaf,
   CalendarCheck,
   CircleUserRound,
-  ClipboardPen,
   ChevronDown,
   HelpCircle,
   LayoutGrid,
   LogOut,
-  MapPinPlus,
   Menu,
   Search,
   Settings,
@@ -19,6 +16,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import agroveLogo from '../assets/agrove-logo.jpg';
 import '../styles/layout.css';
 import { authService } from '../services/authService';
 
@@ -27,11 +25,6 @@ const FARM_OPS = [
   { to: '/fields', label: 'My Fields', Icon: Tractor },
   { to: '/activities', label: 'Activities', Icon: CalendarCheck },
   { to: '/advisory', label: 'Advisory', Icon: HelpCircle },
-];
-
-const MANAGEMENT = [
-  { to: '/add-field', label: 'Add Field', Icon: MapPinPlus },
-  { to: '/log-activity', label: 'Log Activity', Icon: ClipboardPen },
 ];
 
 function NavSection({ title, items, onNav }) {
@@ -107,7 +100,7 @@ export default function Layout({ children }) {
 
   const handleSettingsClick = () => {
     setMenuOpen(false);
-    navigate('/advisory');
+    navigate('/settings');
   };
 
   const handleSignOut = async () => {
@@ -132,11 +125,14 @@ export default function Layout({ children }) {
 
       <aside className={`sb${sidebarOpen ? ' sb--open' : ''}`}>
         <div className="sb__brand">
-          <span className="sb__brandmark" aria-hidden="true">
-            <Leaf size={18} strokeWidth={2.2} />
-          </span>
-
-          <span className="sb__wordmark">Agrove</span>
+          <NavLink to="/dashboard" className="sb__brand-link" aria-label="Agrove Dashboard">
+            <img
+              src={agroveLogo}
+              alt="Agrove Logo"
+              className="sb__brand-logo"
+            />
+            <span className="sb__wordmark">Agrove</span>
+          </NavLink>
 
           <button
             className="sb__close"
@@ -152,12 +148,6 @@ export default function Layout({ children }) {
           <NavSection
             title="Farm Operations"
             items={FARM_OPS}
-            onNav={closeSidebar}
-          />
-
-          <NavSection
-            title="Management"
-            items={MANAGEMENT}
             onNav={closeSidebar}
           />
         </nav>
@@ -298,6 +288,7 @@ export default function Layout({ children }) {
                 </div>
               )}
             </div>
+
           </div>
         </header>
 

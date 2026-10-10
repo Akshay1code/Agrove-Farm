@@ -65,7 +65,7 @@ export const authService = {
       body: JSON.stringify(userData),
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
       throw new Error(data.message || data.msg || 'Signup failed');

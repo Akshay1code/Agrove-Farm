@@ -7,6 +7,14 @@ export const taskService = {
     suppressGlobalError: true,
   }),
 
+  setDashboardLimit: (limit) =>
+    apiRequest('/farm/tasks/dashboard-limit', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ limit: Number(limit) }),
+      credentials: 'include',
+    }),
+
   exportActivitiesCsv: () =>
     downloadFile('/farm/tasks/export/csv', `agrove-activities-${Date.now()}.csv`),
 };

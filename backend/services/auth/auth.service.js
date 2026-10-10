@@ -6,19 +6,145 @@ let jwt = require('./jwt.service.js')
 const AppError = require("../../utils/AppError.js");
 let session = require('./session.service.js')
 
-let signupService = async (data)=>{
-    try{
-        data.password = bcrypt.hashSync(data.password,10)
-        data.username = `${data.nickname}_${Math.floor(1000 + Math.random()*9000)}`
-        const users = new Users(data);
-        await users.save()
-        return {status :true, username:data.username}
-    }
-    catch(err){
-        console.log("SIGNUP ERROR:", err)   // add this line temporarily
-        if (err.code === 11000) {
-            throw new AppError("User already exists", 409);
+function parseDuplicateKeyError(err) {
+    if (err && err.code === 11000) {
+        const keyPattern = err.keyPattern || {};
+        const keyValue = err.keyValue || {};
+        const keys = [...Object.keys(keyPattern), ...Object.keys(keyValue)];
+
+        if (keys.includes('email') || (err.message && err.message.includes('email'))) {
+            return new AppError("Email already exists", 409);
         }
+        if (keys.includes('mobileNo') || (err.message && err.message.includes('mobileNo'))) {
+            return new AppError("Mobile number already exists", 409);
+        }
+        if (keys.includes('username') || (err.message && err.message.includes('username'))) {
+            return new AppError("Username already exists", 409);
+        }
+        if (keys.includes('nickname') || (err.message && err.message.includes('nickname'))) {
+            return new AppError("Nickname already exists", 409);
+        }
+        if (keys.length > 0) {
+            return new AppError(`${keys[0]} already exists`, 409);
+        }
+        return new AppError("User already exists", 409);
+    }
+    return null;
+}
+
+let signupService = async (data) => {
+    if (!data) {
+        throw new AppError("Registration details are required", 400);
+    }
+
+    const name = data.name ? String(data.name).trim() : '';
+    const email = data.email ? String(data.email).trim().toLowerCase() : '';
+    const mobileNo = data.mobileNo ? String(data.mobileNo).replace(/\s+/g, '').trim() : '';
+    const password = data.password ? String(data.password) : '';
+    const nickname = data.nickname ? String(data.nickname).trim() : '';
+    const location = data.location ? String(data.location).trim() : '';
+    const requestedUsername = data.username ? String(data.username).trim() : '';
+
+    if (!name) {
+        throw new AppError("Name is required", 400);
+    }
+    if (!email) {
+        throw new AppError("Email is required", 400);
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+        throw new AppError("Invalid email address", 400);
+    }
+    if (!mobileNo) {
+        throw new AppError("Mobile number is required", 400);
+    }
+    if (!/^\d{10}$/.test(mobileNo)) {
+        throw new AppError("Mobile number must be a valid 10-digit number", 400);
+    }
+    if (!password) {
+        throw new AppError("Password is required", 400);
+    }
+    if (password.length < 6) {
+        throw new AppError("Password must be at least 6 characters", 400);
+    }
+
+    try {
+        // Pre-checks for duplicate unique fields
+        const existingEmail = await Users.findOne({ email });
+        if (existingEmail) {
+            throw new AppError("Email already exists", 409);
+        }
+
+        const existingMobile = await Users.findOne({ mobileNo });
+        if (existingMobile) {
+            throw new AppError("Mobile number already exists", 409);
+        }
+
+        let finalUsername = '';
+        if (requestedUsername) {
+            const existingUsername = await Users.findOne({ username: requestedUsername });
+            if (existingUsername) {
+                throw new AppError("Username already exists", 409);
+            }
+            finalUsername = requestedUsername;
+        } else {
+            const baseName = (nickname || name || 'farmer')
+                .toLowerCase()
+                .replace(/[^a-z0-9]/g, '_')
+                .replace(/^_+|_+$/g, '') || 'farmer';
+
+            let attempts = 0;
+            while (attempts < 10) {
+                const candidate = `${baseName}_${Math.floor(1000 + Math.random() * 9000)}`;
+                const existingCandidate = await Users.findOne({ username: candidate });
+                if (!existingCandidate) {
+                    finalUsername = candidate;
+                    break;
+                }
+                attempts++;
+            }
+            if (!finalUsername) {
+                finalUsername = `${baseName}_${Date.now().toString().slice(-4)}`;
+            }
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        let age = null;
+        if (data.age !== undefined && data.age !== null && data.age !== '') {
+            const parsedAge = Number(data.age);
+            if (!isNaN(parsedAge)) {
+                age = parsedAge;
+            }
+        }
+
+        const newUser = new Users({
+            name,
+            nickname,
+            username: finalUsername,
+            location,
+            mobileNo,
+            email,
+            password: hashedPassword,
+            age,
+            dashboardTaskLimit: data.dashboardTaskLimit || 5,
+        });
+
+        await newUser.save();
+        return { status: true, username: finalUsername };
+    } catch (err) {
+        if (err instanceof AppError) {
+            throw err;
+        }
+        const duplicateErr = parseDuplicateKeyError(err);
+        if (duplicateErr) {
+            throw duplicateErr;
+        }
+        if (err.name === 'ValidationError') {
+            const firstMsg = Object.values(err.errors)[0]?.message || "Validation failed";
+            throw new AppError(firstMsg, 400);
+        }
+        console.error("Unable to create user in database:", err.message);
         throw new AppError("Unable to create user", 500);
     }
 }
@@ -61,29 +187,38 @@ let profileService = async (id)=>{
 }
 
 let otpCreateService= async (req)=>{
-    let {email}=req.body
-    let data = {
-        email:email,
-        otp:Math.floor(100000 + Math.random()*900000),
-        expiresAt:Date.now()+5*60*1000
+    let {email} = req.body;
+    if (!email) throw new AppError("Email is required", 400);
+    const trimmedEmail = email.trim().toLowerCase();
+    const existing = await Users.findOne({ email: trimmedEmail });
+    if (existing) {
+        throw new AppError("Email already exists", 409);
     }
-    await OTP.updateOne({email},{$set:data},{upsert:true})
-    sendOTPEmail(data)
+    let data = {
+        email: trimmedEmail,
+        otp: Math.floor(100000 + Math.random()*900000),
+        expiresAt: Date.now() + 5*60*1000
+    };
+    await OTP.updateOne({ email: trimmedEmail }, { $set: data }, { upsert: true });
+    await sendOTPEmail(data);
 }
 
 let verifyOtpService = async (req)=>{
-    let {email,otp} = req.body
-    let data = await OTP.findOne({email:email})
-    console.log(data)
-    if(Date.now() > data.expiresAt){
-        await OTP.deleteOne({email:email})
-        throw new AppError("OTP Expired Please Try Again",410)
+    let {email, otp} = req.body;
+    if (!email || !otp) throw new AppError("Email and OTP are required", 400);
+    const trimmedEmail = email.trim().toLowerCase();
+    let data = await OTP.findOne({ email: trimmedEmail });
+    if (!data) {
+        throw new AppError("No OTP requested for this email", 400);
     }
-    console.log(data.otp,"  ",otp)
-    if(String(data.otp) !== String(otp)){
-         throw new AppError("OTP doesn't Match",401)
+    if (Date.now() > data.expiresAt) {
+        await OTP.deleteOne({ email: trimmedEmail });
+        throw new AppError("OTP Expired Please Try Again", 410);
     }
-    await OTP.deleteOne({email:email})  
+    if (String(data.otp) !== String(otp).trim()) {
+        throw new AppError("OTP doesn't Match", 401);
+    }
+    await OTP.deleteOne({ email: trimmedEmail });
 }
 
 let logoutService = async (req)=>{

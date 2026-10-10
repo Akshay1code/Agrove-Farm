@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 
 import '../styles/landing.css';
+import agroveLogo from '../assets/agrove-logo.jpg';
 
 const NAV = [
   { to: '/', label: 'Home' },
@@ -64,9 +65,11 @@ export default function Landing() {
       {/* ------------------------------ Top Nav ------------------------------ */}
       <header className="lp__nav">
         <NavLink to="/" className="lp__brand" aria-label="Agrove home">
-          <span className="lp__brandmark">
-            <Leaf size={17} strokeWidth={2.25} />
-          </span>
+          <img
+            src={agroveLogo}
+            alt="Agrove Logo"
+            className="lp__brand-logo"
+          />
           <span className="lp__wordmark">Agrove</span>
         </NavLink>
 

@@ -7,6 +7,7 @@ import Records from './pages/records';
 import Advisory from './pages/advisory';
 import Auth from './pages/auth';
 import Profile from './pages/profile';
+import Settings from './pages/settings';
 import ForgotUsername from './pages/forgot-username';
 import ErrorPages from './components/ErrorPages';
 import AuthGuard from './components/AuthGuard';
@@ -49,6 +50,7 @@ export default function App() {
             <Route path="/activities" element={<Records />} />
             <Route path="/advisory" element={<Advisory />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/settings" element={<Settings />} />
           </Route>
         </Route>
 

@@ -78,7 +78,16 @@ export default function Auth() {
   };
 
   if (isSignup) {
-    return <SignupWizard onBackToLogin={() => changeMode('login')} />;
+    return (
+      <SignupWizard
+        onBackToLogin={(createdUser) => {
+          if (createdUser && typeof createdUser === 'string') {
+            setUsername(createdUser);
+          }
+          changeMode('login');
+        }}
+      />
+    );
   }
 
   return (

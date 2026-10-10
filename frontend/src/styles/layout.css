@@ -28,9 +28,33 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 34px;
+  min-height: 48px;
   padding: 0 4px;
-  margin-bottom: 22px;
+  margin-bottom: 20px;
+}
+
+.sb__brand-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.sb__brand-logo {
+  width: auto;
+  height: 48px;
+  max-height: 54px;
+  max-width: 58px;
+  object-fit: contain;
+  display: block;
+  border-radius: var(--r-sm);
+  flex: none;
+  transition: transform 0.2s ease;
+}
+
+.sb__brand-link:hover .sb__brand-logo {
+  transform: scale(1.04);
 }
 
 .sb__close {
@@ -65,7 +89,7 @@
 
 .sb__wordmark {
   flex: none;
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--green-800);

@@ -3,9 +3,10 @@ let authService = require('../services/auth/auth.service.js')
 let handleSignup = async (req,res,next)=>{
     try {
         let result = await authService.signupService(req.body)
-        res.status(200).json({
-            msg:"User Registered Successfully",
-            username:result.username
+        res.status(201).json({
+            success: true,
+            msg: "User Registered Successfully",
+            username: result.username
         })
     }
     catch (err){

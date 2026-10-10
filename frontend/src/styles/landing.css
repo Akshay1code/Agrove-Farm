@@ -43,15 +43,22 @@
   visibility: visible !important;
 }
 
+.lp__brand-logo {
+  width: 44px;
+  height: 44px;
+  max-width: 48px;
+  max-height: 48px;
+  object-fit: contain;
+  display: block;
+  border-radius: var(--r-sm);
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
 .lp__brandmark {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  display: inline-flex;
   align-items: center;
-  gap: 18px;
-  height: var(--topbar-h);
-  padding: 0 22px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--line-soft);
+  justify-content: center;
 }
 
 /* design annotation from the mock, clipped like the original */
@@ -168,6 +175,7 @@
   flex-shrink: 0;
 }
 
+.lp__brand:hover .lp__brand-logo,
 .lp__brand:hover .lp__brandmark {
   transform: scale(1.04);
 }
@@ -558,7 +566,8 @@
 .hero__badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 10px;
   padding: 7px 15px;
   border: 1px solid var(--line);
   border-radius: var(--r-pill);
@@ -568,18 +577,29 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--ink-800);
+  line-height: 1;
 }
 
 .hero__badge em {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
   color: var(--ink-300);
   font-style: normal;
+  letter-spacing: normal;
+  line-height: 1;
 }
 
 .hero__badgever {
+  margin: 0;
+  padding: 0;
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--ink-500);
   text-transform: none;
+  line-height: 1;
 }
 
 .hero__title {
@@ -1155,6 +1175,11 @@
     padding: 12px 16px;
   }
 
+  .lp__brand-logo {
+    width: 40px;
+    height: 40px;
+  }
+
   .lp__spec,
   .lp__links,
   .lp__search {
@@ -1173,6 +1198,12 @@
 
   .hero__inner {
     padding: 0 22px;
+  }
+
+  .hero__badge {
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
   }
 
   .hero__title {
