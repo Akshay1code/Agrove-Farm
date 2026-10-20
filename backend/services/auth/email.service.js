@@ -1,7 +1,11 @@
-let sendOTPEmail = async ({ email, otp, expiresAt }) => {
-    expiresAt = new Date(expiresAt);
+const AppError = require('../../utils/AppError.js');
 
-    expiresAt = expiresAt.toLocaleTimeString("en-IN", {
+let sendOTPEmail = async ({ email, otp, expiresAt }) => {
+    if (!process.env.EMAILJS_SERVICE_ID || !process.env.EMAILJS_TEMPLATE_ID || !process.env.EMAILJS_PUBLIC_KEY) {
+        throw new AppError("Email service configuration missing. Please set EMAILJS variables in backend/.env", 500);
+    }
+
+    const formattedExpiry = new Date(expiresAt).toLocaleTimeString("en-IN", {
         timeZone: "Asia/Kolkata",
         hour: "2-digit",
         minute: "2-digit",
@@ -13,7 +17,8 @@ let sendOTPEmail = async ({ email, otp, expiresAt }) => {
         {
             method: "POST",
             headers: {
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                "origin": "http://localhost"
             },
             body: JSON.stringify({
                 service_id: process.env.EMAILJS_SERVICE_ID,
@@ -23,8 +28,9 @@ let sendOTPEmail = async ({ email, otp, expiresAt }) => {
 
                 template_params: {
                     email: email,
+                    to_email: email,
                     otp: otp,
-                    expiresAt: expiresAt
+                    expiresAt: formattedExpiry
                 }
             })
         }
@@ -36,12 +42,10 @@ let sendOTPEmail = async ({ email, otp, expiresAt }) => {
     console.log("RESPONSE:", result);
 
     if (!response.ok) {
-        throw new Error(`EmailJS failed: ${response.status} - ${result}`);
+        throw new AppError(`EmailJS failed (${response.status}): ${result}`, 502);
     }
 
     return result;
 };
-
-module.exports = sendOTPEmail;
 
 module.exports = sendOTPEmail;

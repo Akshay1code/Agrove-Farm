@@ -3,6 +3,7 @@ let OTP = require('../../models/otp.model.js')
 let sendOTPEmail = require('./email.service.js')
 let bcrypt = require('bcrypt')
 let jwt = require('./jwt.service.js')
+let crypto = require('crypto')
 const AppError = require("../../utils/AppError.js");
 let session = require('./session.service.js')
 
@@ -34,10 +35,10 @@ let loginService = async (req)=>{
     }
     
     req.body._id = user._id
-    const session_id = await session.createSessionId(req)
+    const session_id = crypto.randomUUID()
+    req.headers.session_id = session_id
     let payload =  jwt.createTokens(user._id,session_id)
     req.headers.refreshToken = payload.refreshtoken
-    req.headers.session_id = session_id
     await session.createSessionId(req)
     return payload;
 
@@ -60,26 +61,33 @@ let profileService = async (id)=>{
     return await Users.findById(id)   
 }
 
-let otpCreateService= async (req)=>{
-    let {email}=req.body
-    let data = {
-        email:email,
-        otp:Math.floor(100000 + Math.random()*900000),
-        expiresAt:Date.now()+5*60*1000
+let otpCreateService = async (req)=>{
+    let {email} = req.body
+    if (!email) {
+        throw new AppError("Email is required", 400)
     }
-    await OTP.updateOne({email},{$set:data},{upsert:true})
-    sendOTPEmail(data)
+    let data = {
+        email: email,
+        otp: Math.floor(100000 + Math.random()*900000),
+        expiresAt: Date.now() + 5*60*1000
+    }
+    await OTP.updateOne({email}, {$set:data}, {upsert:true})
+    await sendOTPEmail(data)
 }
 
 let verifyOtpService = async (req)=>{
     let {email,otp} = req.body
+    if (!email || !otp) {
+        throw new AppError("Email and OTP are required", 400)
+    }
     let data = await OTP.findOne({email:email})
-    console.log(data)
-    if(Date.now() > data.expiresAt){
+    if (!data) {
+        throw new AppError("No OTP found or it has expired. Please request a new one.", 400)
+    }
+    if(Date.now() > new Date(data.expiresAt).getTime()){
         await OTP.deleteOne({email:email})
         throw new AppError("OTP Expired Please Try Again",410)
     }
-    console.log(data.otp,"  ",otp)
     if(String(data.otp) !== String(otp)){
          throw new AppError("OTP doesn't Match",401)
     }

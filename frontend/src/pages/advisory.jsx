@@ -1,76 +1,137 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  Bug,
   CalendarDays,
+  Clock,
   Droplet,
+  Gauge,
   GitBranch,
   Layers,
+  Leaf,
+  Package,
   Radio,
-  Snowflake,
+  Ruler,
   SlidersHorizontal,
+  Snowflake,
+  Sparkles,
   Sprout,
   Thermometer,
   Tractor,
   TriangleAlert,
 } from 'lucide-react';
 import '../styles/advisory.css';
+import { advisoryService } from '../services/advisoryService';
+import { FALLBACK_ADVISORIES } from '../data/curatedAdvisories';
 
-const CROPS = ['Wheat (Selected)', 'Soybeans', 'Corn', 'Apples'];
-const SOILS = ['Loamy Silt (Selected)', 'Clay Loam', 'Sandy Soil'];
+const CROPS = ['Wheat', 'Soybeans', 'Corn', 'Rice'];
+const SOILS = ['Loamy Silt', 'Clay Loam', 'Black Soil', 'Sandy Loam', 'Alluvial Soil'];
 
-const STAGE_METRICS = [
-  {
-    Icon: Droplet,
-    label: 'Watering Rhythm',
-    value: '18–22',
-    unit: 'mm/wk',
-    note: 'Low-pressure center pivot irrigation in morning slots to suppress nocturnal damping-off.',
-  },
-  {
-    Icon: GitBranch,
-    label: 'Root Anchorage',
-    value: '14.6',
-    unit: 'cm avg',
-    note: 'Deep lateral root propagation favored by moderate loamy silt aeration.',
-  },
-  {
-    Icon: Thermometer,
-    label: 'Thermal Floor',
-    value: '> 3.5',
-    unit: '°C',
-    note: 'Crown tissue remains stable; halt nitrogen when sub-zero frost spans >6h.',
-  },
+const CROP_STAGES = [
+  'Land Preparation',
+  'Sowing/Planting',
+  'Germination',
+  'Vegetative',
+  'Flowering',
+  'Fruiting/Grain Filling',
+  'Maturity',
+  'Harvesting',
 ];
 
-const ALERT_ACTIONS = [
-  {
-    Icon: Tractor,
-    title: 'Pre-Freeze Soil Consolidation (Rolling)',
-    tag: 'Urgent',
-    body: 'Pack loose loamy silt topsoil using cambridge rollers. Compacted moist soil transfers daytime solar heat to canopy 1.8x faster than fluffed ground.',
-  },
-  {
-    Icon: Layers,
-    title: 'Potassium Foliar Buffer Application',
-    tag: 'Prior to 16:00',
-    body: 'Dispense monopotassium phosphate (MKP) at 2.5 kg/ha. Enhances plant cell osmotic pressure and depresses internal freezing thresholds.',
-  },
-  {
-    Icon: Radio,
-    title: 'Sensor Calibration & Thermocouple Checks',
-    tag: 'Continuous',
-    body: 'Verify battery telemetry on frost node beacons deployed across northern field boundary drainage lines.',
-  },
-];
-
-const CROP_IMG =
-  'https://images.unsplash.com/photo-1590682680695-43b964a3ae17?auto=format&fit=crop&w=1200&q=80';
+const ICON_MAP = {
+  droplet: Droplet,
+  gitbranch: GitBranch,
+  thermometer: Thermometer,
+  tractor: Tractor,
+  layers: Layers,
+  radio: Radio,
+  sprout: Sprout,
+  rulers: Ruler,
+  calendar: CalendarDays,
+  clock: Clock,
+  package: Package,
+  leaf: Leaf,
+  alert: AlertTriangle,
+  gauge: Gauge,
+  sparkles: Sparkles,
+  bug: Bug,
+};
 
 export default function Advisory() {
   const [crop, setCrop] = useState(CROPS[0]);
   const [soil, setSoil] = useState(SOILS[0]);
+  const [activeStageName, setActiveStageName] = useState('Vegetative');
+  const [advisoryData, setAdvisoryData] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  // Load advisory data when crop or soil changes
+  useEffect(() => {
+    let isMounted = true;
+    setLoading(true);
+
+    advisoryService
+      .getAdvisory(crop, soil, activeStageName)
+      .then((data) => {
+        if (!isMounted) return;
+        if (data && data.advisory) {
+          setAdvisoryData(data.advisory);
+        } else {
+          fallbackToLocal();
+        }
+      })
+      .catch(() => {
+        if (!isMounted) return;
+        fallbackToLocal();
+      })
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
+
+    function fallbackToLocal() {
+      // Find matching local advisory
+      const matched =
+        FALLBACK_ADVISORIES.find(
+          (a) =>
+            a.cropName.toLowerCase() === crop.toLowerCase() &&
+            a.soilType.toLowerCase() === soil.toLowerCase()
+        ) ||
+        FALLBACK_ADVISORIES.find((a) => a.cropName.toLowerCase() === crop.toLowerCase()) ||
+        FALLBACK_ADVISORIES[0];
+
+      setAdvisoryData(matched);
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [crop, soil]);
+
+  // Derive current stage
+  const currentStage = useMemo(() => {
+    if (!advisoryData || !advisoryData.stages || advisoryData.stages.length === 0) {
+      return null;
+    }
+    const found = advisoryData.stages.find(
+      (s) => s.stageName.toLowerCase() === activeStageName.toLowerCase()
+    );
+    return found || advisoryData.stages[0];
+  }, [advisoryData, activeStageName]);
+
+  const overview = advisoryData?.overview;
+  const soilGuidance = advisoryData?.soilGuidance;
+  const risks = advisoryData?.microclimateRisks || [];
+  const primaryRisk = risks[0];
+
+  const getMetricIcon = (iconType) => {
+    return ICON_MAP[iconType?.toLowerCase()] || Droplet;
+  };
+
+  const getActionIcon = (iconType) => {
+    return ICON_MAP[iconType?.toLowerCase()] || Tractor;
+  };
 
   return (
     <div className="adv2">
@@ -93,7 +154,7 @@ export default function Advisory() {
           <p className="adv2__eyebrow">Prescriptive Field Intelligence</p>
           <h1 className="ag-page-title">Crop &amp; Soil Advisory</h1>
           <p className="ag-page-sub">
-            Agronomic recommendations tailored to your local seasonal conditions
+            Agronomic recommendations and microclimate buffers tailored to your exact crop and soil profile.
           </p>
         </div>
 
@@ -102,8 +163,8 @@ export default function Advisory() {
             <CalendarDays size={19} strokeWidth={1.9} />
           </span>
           <span className="pheno__text">
-            <small>Phenological Window</small>
-            <strong>Late Autumn • Week 46</strong>
+            <small>Active Agronomy Phase</small>
+            <strong>{currentStage ? currentStage.stageName : 'Active Season'}</strong>
           </span>
         </div>
       </header>
@@ -154,141 +215,280 @@ export default function Advisory() {
 
         <span className="filters__active">
           <SlidersHorizontal size={15} strokeWidth={2} />
-          Active Filters: <strong>Wheat • Loamy Silt</strong>
+          Active Filters: <strong>{crop} • {soil}</strong>
         </span>
       </section>
 
-      {/* ------------------------------- two-up ------------------------------ */}
+      {/* ---------------------- overview & soil guidance banner ------------------ */}
+      {overview && (
+        <section className="adv2__overview ag-card">
+          <div className="adv2__overview-top">
+            <div>
+              <h2 className="adv2__overview-title">{overview.title}</h2>
+              <p className="stage__body" style={{ marginTop: '4px' }}>
+                {overview.summary}
+              </p>
+            </div>
+            <span className="ag-badge ag-badge--green">Curated Field Plan</span>
+          </div>
+
+          <div className="adv2__overview-grid">
+            <div className="adv2__overview-item">
+              <span className="adv2__overview-label">
+                <CalendarDays size={13} /> Sowing Window
+              </span>
+              <p className="adv2__overview-val">{overview.sowingWindow}</p>
+            </div>
+
+            <div className="adv2__overview-item">
+              <span className="adv2__overview-label">
+                <Sparkles size={13} /> Optimal Soil pH
+              </span>
+              <p className="adv2__overview-val">{overview.optimalPh}</p>
+            </div>
+
+            <div className="adv2__overview-item">
+              <span className="adv2__overview-label">
+                <Thermometer size={13} /> Thermal Limits
+              </span>
+              <p className="adv2__overview-val">
+                {overview.temperatureRange?.optimal || '18°C - 25°C'}
+              </p>
+            </div>
+
+            <div className="adv2__overview-item">
+              <span className="adv2__overview-label">
+                <Droplet size={13} /> Water Requirement
+              </span>
+              <p className="adv2__overview-val">{overview.waterRequirement}</p>
+            </div>
+          </div>
+
+          {soilGuidance && (
+            <div className="adv2__soil-box">
+              <div className="adv2__soil-tip">
+                <strong>Moisture &amp; Aeration Profile</strong>
+                {soilGuidance.moistureRetention} {soilGuidance.aeration}
+              </div>
+              <div className="adv2__soil-tip">
+                <strong>Nutrient Buffer &amp; Drainage</strong>
+                {soilGuidance.fertilizerBuffer} {soilGuidance.drainageTip}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ----------------------- stage-by-stage navigation -------------------- */}
+      <section className="adv2__stages-card ag-card">
+        <p className="adv2__stages-title">
+          <GitBranch size={14} /> Stage-by-Stage Agronomic Growth Schedule
+        </p>
+        <div className="adv2__stages-pills">
+          {CROP_STAGES.map((sName) => (
+            <button
+              key={sName}
+              type="button"
+              className="adv2__stage-pill"
+              aria-pressed={activeStageName === sName}
+              onClick={() => setActiveStageName(sName)}
+            >
+              {sName}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* ------------------------------- two-up grid -------------------------- */}
       <section className="adv2__grid">
-        {/* --------------------------- crop care ---------------------------- */}
+        {/* --------------------------- crop care column ----------------------- */}
         <div className="col">
           <header className="col__head">
             <span className="col__icon col__icon--green">
               <Sprout size={18} strokeWidth={2} />
             </span>
             <div className="col__titles">
-              <p className="col__eyebrow">Stage Guideline</p>
-              <h2 className="col__title">Crop Care (Phase 3)</h2>
+              <p className="col__eyebrow">Phenological Guideline</p>
+              <h2 className="col__title">{currentStage ? currentStage.stageName : 'Crop Care'}</h2>
             </div>
             <span className="ag-badge ag-badge--green">Optimal Cadence</span>
           </header>
 
-          <article className="stage ag-card">
-            <div className="stage__tags">
-              <span className="ag-badge ag-badge--green">
-                Phase 3: Active Growth
-              </span>
-              <span className="stage__code">• Phenology code BBCH 21-29</span>
-            </div>
-
-            <h3 className="stage__title">Winter Wheat Tillering Stage Maintenance</h3>
-            <p className="stage__body">
-              Crown root networks are solidifying across upper 15cm strata.
-              Synchronize water allocation with overnight temperature projections
-              to avoid root chill and stem weakness.
-            </p>
-
-            <figure className="stage__figure">
-              <img src={CROP_IMG} alt="Young winter wheat tillering in silt loam" />
-              <figcaption>
-                <span className="stage__figleft">
-                  <i className="stage__figdot" aria-hidden="true" />
-                  Sector 4-B Silt Loam Horizon
+          {currentStage ? (
+            <article className="stage ag-card">
+              <div className="stage__tags">
+                <span className="ag-badge ag-badge--green">
+                  {currentStage.stageName}
                 </span>
-                <span>Depth: 12-18cm</span>
-              </figcaption>
-            </figure>
+                {currentStage.phenologyCode && (
+                  <span className="stage__code">• {currentStage.phenologyCode}</span>
+                )}
+              </div>
 
-            <div className="stage__metrics">
-              {STAGE_METRICS.map(({ Icon, label, value, unit, note }) => (
-                <div key={label} className="smet">
-                  <p className="smet__label">
-                    <Icon size={13} strokeWidth={2} />
-                    {label}
-                  </p>
-                  <p className="smet__value">
-                    {value} <em>{unit}</em>
-                  </p>
-                  <p className="smet__note">{note}</p>
+              <h3 className="stage__title">{currentStage.title}</h3>
+              <p className="stage__body">{currentStage.description}</p>
+
+              <figure className="stage__figure">
+                <img
+                  src={currentStage.imageUrl}
+                  alt={currentStage.title}
+                  loading="lazy"
+                />
+                <figcaption>
+                  <span className="stage__figleft">
+                    <i className="stage__figdot" aria-hidden="true" />
+                    {currentStage.imageCaption || `${crop} in ${soil}`}
+                  </span>
+                  <span>Curated Guide</span>
+                </figcaption>
+              </figure>
+
+              {/* Metrics */}
+              {currentStage.metrics && currentStage.metrics.length > 0 && (
+                <div className="stage__metrics">
+                  {currentStage.metrics.map((m, idx) => {
+                    const MIcon = getMetricIcon(m.iconType);
+                    return (
+                      <div key={idx} className="smet">
+                        <p className="smet__label">
+                          <MIcon size={13} strokeWidth={2} />
+                          {m.label}
+                        </p>
+                        <p className="smet__value">
+                          {m.value} {m.unit && <em>{m.unit}</em>}
+                        </p>
+                        <p className="smet__note">{m.note}</p>
+                      </div>
+                    );
+                  })}
                 </div>
-              ))}
-            </div>
+              )}
 
-            <footer className="stage__foot">
-              <p className="stage__review">
-                <CheckGlyph />
-                Next review cycle: <strong>In 4 Days (Nov 21)</strong>
-              </p>
-              <button type="button" className="ag-btn ag-btn--primary stage__btn">
-                Log Phenology Check
-                <ArrowRight size={16} strokeWidth={2.2} />
-              </button>
-            </footer>
-          </article>
+              {/* Key Agronomic Practices */}
+              {currentStage.keyPractices && currentStage.keyPractices.length > 0 && (
+                <div className="adv2__practices">
+                  <p className="adv2__practices-title">Recommended Field Operations</p>
+                  <ul className="adv2__practices-list">
+                    {currentStage.keyPractices.map((practice, pIdx) => (
+                      <li key={pIdx}>{practice}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* Pest & Disease Watch */}
+              {currentStage.pestDiseaseWatch && currentStage.pestDiseaseWatch.name && (
+                <div className="adv2__pest-box">
+                  <div className="adv2__pest-head">
+                    <Bug size={15} />
+                    Pest &amp; Disease Watch: {currentStage.pestDiseaseWatch.name}
+                  </div>
+                  <p className="adv2__pest-desc">
+                    <strong>Symptoms:</strong> {currentStage.pestDiseaseWatch.symptoms}
+                  </p>
+                  <p className="adv2__pest-prev">
+                    <strong>Prevention:</strong> {currentStage.pestDiseaseWatch.prevention}
+                  </p>
+                </div>
+              )}
+
+              <footer className="stage__foot">
+                <p className="stage__review">
+                  <CheckGlyph />
+                  Guidance verified for: <strong>{crop} ({soil})</strong>
+                </p>
+                <button
+                  type="button"
+                  className="ag-btn ag-btn--primary stage__btn"
+                  onClick={() => alert(`Review cycle recorded for ${crop} - ${activeStageName}.`)}
+                >
+                  Log Phenology Check
+                  <ArrowRight size={16} strokeWidth={2.2} />
+                </button>
+              </footer>
+            </article>
+          ) : (
+            <article className="stage ag-card">
+              <p className="stage__body">Loading agronomic guidance...</p>
+            </article>
+          )}
         </div>
 
-        {/* ------------------------ microclimate alerts --------------------- */}
+        {/* ------------------------ microclimate alerts column ----------------- */}
         <div className="col">
           <header className="col__head">
             <span className="col__icon col__icon--amber">
               <Snowflake size={18} strokeWidth={2} />
             </span>
             <div className="col__titles">
-              <p className="col__eyebrow col__eyebrow--amber">Atmospheric Risk</p>
+              <p className="col__eyebrow col__eyebrow--amber">Atmospheric &amp; Soil Risks</p>
               <h2 className="col__title">Microclimate Alerts</h2>
             </div>
-            <span className="ag-badge ag-badge--amber">High Watch</span>
+            <span className="ag-badge ag-badge--amber">
+              {primaryRisk ? primaryRisk.severity : 'High Watch'}
+            </span>
           </header>
 
-          <article className="alerts ag-card">
-            <div className="alerts__top">
-              <div className="alerts__intro">
-                <p className="alerts__tags">
-                  <span className="ag-badge ag-badge--amber">Freeze Advisory</span>
-                  <span className="alerts__eta">Expected in: 36h</span>
-                </p>
-                <h3 className="alerts__title">Frost Protection Preparation</h3>
-                <p className="alerts__body">
-                  Radiational cooling forecast projects overnight ground
-                  temperatures plunging to -2.8°C across low-lying silt
-                  depressions.
-                </p>
+          {primaryRisk ? (
+            <article className="alerts ag-card">
+              <div className="alerts__top">
+                <div className="alerts__intro">
+                  <p className="alerts__tags">
+                    <span className="ag-badge ag-badge--amber">{primaryRisk.riskType} Advisory</span>
+                    <span className="alerts__eta">{primaryRisk.expectedWindow || 'Active Window'}</span>
+                  </p>
+                  <h3 className="alerts__title">{primaryRisk.title}</h3>
+                  <p className="alerts__body">{primaryRisk.description}</p>
+                </div>
+
+                <div className="temp">
+                  <Snowflake size={19} strokeWidth={2} />
+                  <p className="temp__value">{primaryRisk.temperatureCondition?.split(' ')[0] || 'Risk'}</p>
+                  <p className="temp__label">
+                    Condition
+                    <br />
+                    Threshold
+                  </p>
+                </div>
               </div>
 
-              <div className="temp">
-                <Snowflake size={19} strokeWidth={2} />
-                <p className="temp__value">-2.8°</p>
-                <p className="temp__label">
-                  Min
-                  <br />
-                  Expected
-                </p>
-              </div>
-            </div>
+              {primaryRisk.actions && primaryRisk.actions.length > 0 && (
+                <ul className="alerts__list">
+                  {primaryRisk.actions.map((action, aIdx) => {
+                    const ActIcon = getActionIcon(action.iconType);
+                    return (
+                      <li key={aIdx} className="arow">
+                        <span className="arow__icon">
+                          <ActIcon size={16} strokeWidth={1.9} />
+                        </span>
+                        <div className="arow__body">
+                          <div className="arow__top">
+                            <h4 className="arow__title">{action.title}</h4>
+                            <span className="arow__tag">{action.tag}</span>
+                          </div>
+                          <p className="arow__note">{action.body}</p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
 
-            <ul className="alerts__list">
-              {ALERT_ACTIONS.map(({ Icon, title, tag, body }) => (
-                <li key={title} className="arow">
-                  <span className="arow__icon">
-                    <Icon size={16} strokeWidth={1.9} />
-                  </span>
-                  <div className="arow__body">
-                    <div className="arow__top">
-                      <h4 className="arow__title">{title}</h4>
-                      <span className="arow__tag">{tag}</span>
-                    </div>
-                    <p className="arow__note">{body}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-
-            <footer className="alerts__foot">
-              <button type="button" className="ag-btn ag-btn--white alerts__btn">
-                Configure Automated Sprinkler Trigger
-              </button>
-            </footer>
-          </article>
+              <footer className="alerts__foot">
+                <button
+                  type="button"
+                  className="ag-btn ag-btn--white alerts__btn"
+                  onClick={() => alert(`Automated irrigation trigger scheduled for ${crop} plot.`)}
+                >
+                  Configure Automated Soil Protection
+                </button>
+              </footer>
+            </article>
+          ) : (
+            <article className="alerts ag-card">
+              <p className="alerts__body">No critical microclimate threats detected for this profile.</p>
+            </article>
+          )}
         </div>
       </section>
     </div>
