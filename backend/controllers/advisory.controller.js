@@ -1,45 +1,15 @@
-const advisoryService = require("../services/advisory.service.js");
-
-const handleGetAdvisory = async (req, res, next) => {
-    try {
-        const { crop, soil, stage } = req.query;
-        const data = await advisoryService.getAdvisoryService({ crop, soil, stage });
-        res.status(200).json({
-            status: true,
-            result: data
-        });
-    } catch (err) {
-        next(err);
-    }
-};
-
-const handleGetMetadata = async (req, res, next) => {
-    try {
-        const meta = await advisoryService.getMetadataService();
-        res.status(200).json({
-            status: true,
-            result: meta
-        });
-    } catch (err) {
-        next(err);
-    }
-};
-
-const handleSeedAdvisory = async (req, res, next) => {
-    try {
-        const result = await advisoryService.seedDatabaseService();
-        res.status(200).json({
-            status: true,
-            msg: "Advisory Knowledge Base re-seeded successfully",
-            count: result.count
-        });
-    } catch (err) {
-        next(err);
-    }
-};
-
-module.exports = {
-    handleGetAdvisory,
-    handleGetMetadata,
-    handleSeedAdvisory
-};
+const service = require('../services/advisory.service.js');
+const Advisory = require('../models/advisory.model.js');
+const AppError = require('../utils/AppError.js');
+const send = (res, result) => res.status(200).json({ status: true, result });
+const handleGetAdvisory = async (req, res, next) => { try { send(res, await service.getAdvisoryService(req.query)); } catch (err) { next(err); } };
+const handleGetMetadata = async (req, res, next) => { try { send(res, await service.getMetadataService()); } catch (err) { next(err); } };
+const handleForMyFields = async (req, res, next) => { try { send(res, await service.getForMyFieldsService(req.user.id)); } catch (err) { next(err); } };
+const handleAdminList = async (req, res, next) => { try { send(res, await service.adminList(req.query)); } catch (err) { next(err); } };
+const handleAdminGet = async (req, res, next) => { try { const item = await Advisory.findById(req.params.id); if (!item) throw new AppError('Advisory not found', 404); send(res, item); } catch (err) { next(err); } };
+const handleAdminCreate = async (req, res, next) => { try { res.status(201).json({ status: true, result: await service.adminCreate(req.body, req.user.id) }); } catch (err) { next(err); } };
+const handleAdminUpdate = async (req, res, next) => { try { send(res, await service.adminUpdate(req.params.id, req.body, req.user.id)); } catch (err) { next(err); } };
+const handleAdminStatus = async (req, res, next) => { try { send(res, await service.adminStatus(req.params.id, req.body.status, req.user.id)); } catch (err) { next(err); } };
+const handleAdminDelete = async (req, res, next) => { try { send(res, await service.adminDelete(req.params.id)); } catch (err) { next(err); } };
+const handleAdminImport = async (req, res, next) => { try { send(res, await service.adminImport(req.body, req.user.id)); } catch (err) { next(err); } };
+module.exports = { handleGetAdvisory, handleGetMetadata, handleForMyFields, handleAdminList, handleAdminGet, handleAdminCreate, handleAdminUpdate, handleAdminStatus, handleAdminDelete, handleAdminImport };

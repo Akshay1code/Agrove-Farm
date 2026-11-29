@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 let Farm = require('../models/farm.model')
+let Task = require('../models/task.model')
 const AppError = require("../utils/AppError");
 
 let normalizeCrops = (mainCrops) => {
@@ -22,7 +23,7 @@ let buildFieldPayload = (data) => {
     return {
         fieldName,
         fieldArea,
-        areaUnit: areaUnit || "acres",
+        areaUnit: areaUnit || "hectares",
         mainCrops: normalizeCrops(mainCrops),
         soilType,
         waterAvailability,
@@ -77,7 +78,7 @@ let getFarmService = async (userId) => {
 let addFieldService = async (data, userId) => {
     let farm = await Farm.findOne({ user: userId });
     if (!farm) {
-        throw new AppError("Please complete your farm setup first", 404);
+        farm = new Farm({ user: userId, farm_id: crypto.randomUUID(), farmName: "My Farm", fields: [] });
     }
 
     let fieldPayload = buildFieldPayload(data);
@@ -95,4 +96,22 @@ let addFieldService = async (data, userId) => {
     return farm;
 }
 
-module.exports = { setupFarmService, getFarmService, addFieldService }
+let updateFieldService = async (fieldId, data, userId) => {
+    let farm = await Farm.findOne({ user: userId });
+    let field = farm?.fields.id(fieldId);
+    if (!field) throw new AppError('Field not found', 404);
+    Object.assign(field, buildFieldPayload({ ...field.toObject(), ...data }));
+    await farm.save();
+    return farm;
+}
+
+let deleteFieldService = async (fieldId, userId) => {
+    let farm = await Farm.findOne({ user: userId });
+    if (!farm?.fields.id(fieldId)) throw new AppError('Field not found', 404);
+    farm.fields.pull(fieldId);
+    await farm.save();
+    await Task.deleteMany({ user: userId, field: fieldId });
+    return farm;
+}
+
+module.exports = { setupFarmService, getFarmService, addFieldService, updateFieldService, deleteFieldService }

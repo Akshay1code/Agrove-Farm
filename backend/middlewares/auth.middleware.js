@@ -10,7 +10,9 @@ let verifytoken = async (req,res,next)=>{
             return next(new AppError("Unauthorised Person",401))
         }
         
-        token = token.split(" ")[1]
+        const [scheme, value] = token.split(" ")
+        if (scheme !== 'Bearer' || !value) return next(new AppError("Unauthorised Person",401))
+        token = value
         const decoded = jwt.verify(token,SECRET)
         if(!decoded){
             return next(new AppError("Unauthorised Person",401))
@@ -22,7 +24,7 @@ let verifytoken = async (req,res,next)=>{
         next()
     }
     catch(err){
-        next(new AppError("Unauthorised Person",400))
+        next(new AppError("Unauthorised Person",401))
     }
 }
 

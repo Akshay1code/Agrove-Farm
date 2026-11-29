@@ -8,12 +8,16 @@ import Advisory from './pages/advisory';
 import Auth from './pages/auth';
 import Profile from './pages/profile';
 import ForgotUsername from './pages/forgot-username';
+import AdminAdvisory from './pages/admin-advisory';
 import ErrorPages from './components/ErrorPages';
 import AuthGuard from './components/AuthGuard';
 import LandingGate from './components/LandingGate';
 import { errorPageForStatus } from './services/apiClient';
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+import './styles/toast.css';
 
 function ApiErrorRedirector() {
   const navigate = useNavigate();
@@ -31,6 +35,14 @@ export default function App() {
   return (
     <BrowserRouter>
       <ApiErrorRedirector />
+      <ToastContainer
+        position="top-right"
+        autoClose={3500}
+        newestOnTop
+        closeOnClick
+        pauseOnHover
+        theme="light"
+      />
       <Routes>
         {/* Landing page */}
         <Route path="/" element={<LandingGate />} />
@@ -51,6 +63,7 @@ export default function App() {
             <Route path="/profile" element={<Profile />} />
           </Route>
         </Route>
+        <Route element={<AuthGuard roles={['admin']} />}><Route path="/admin/advisory" element={<AdminAdvisory />} /></Route>
 
         {/* Error pages */}
         <Route path="/401" element={<ErrorPages code={401} />} />

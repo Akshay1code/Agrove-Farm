@@ -1,0 +1,13 @@
+import { useEffect, useState } from 'react';
+import { toast } from 'react-toastify';
+import { adminAdvisoryService } from '../services/adminAdvisoryService';
+
+export default function AdminAdvisory() {
+  const [items, setItems] = useState([]); const [loading, setLoading] = useState(true);
+  const load = async () => { try { const data = await adminAdvisoryService.list(); setItems(data.result || []); } catch (error) { toast.error(error.message || 'Unable to load advisories'); } finally { setLoading(false); } };
+  useEffect(() => { load(); }, []);
+  const changeStatus = async (item) => { try { await adminAdvisoryService.updateStatus(item._id, item.status === 'published' ? 'draft' : 'published'); toast.success('Advisory status updated.'); await load(); } catch (error) { toast.error(error.message || 'Unable to update status'); } };
+  const remove = async (item) => { if (!window.confirm(`Delete ${item.cropName} / ${item.soilType}?`)) return; try { await adminAdvisoryService.remove(item._id); toast.success('Advisory deleted.'); await load(); } catch (error) { toast.error(error.message || 'Unable to delete advisory'); } };
+  const importFile = async (event) => { const file = event.target.files?.[0]; if (!file) return; try { const result = await adminAdvisoryService.import(JSON.parse(await file.text())); toast.success(`${result.result.created} advisories imported.`); await load(); } catch (error) { toast.error(error.message || 'Import failed'); } event.target.value = ''; };
+  return <main className="ag-card" style={{ padding: 24 }}><header style={{ display: 'flex', justifyContent: 'space-between', gap: 16 }}><div><p className="ag-eyebrow">Administration</p><h1 className="ag-page-title">Advisory Content</h1><p className="ag-page-sub">Manage draft and published guidance stored in MongoDB.</p></div><label className="ag-btn ag-btn--primary">Import JSON<input type="file" accept="application/json" hidden onChange={importFile} /></label></header>{loading ? <p>Loading…</p> : <div style={{ overflowX: 'auto', marginTop: 24 }}><table><thead><tr><th>Crop</th><th>Soil</th><th>Status</th><th>Updated</th><th>Actions</th></tr></thead><tbody>{items.map((item) => <tr key={item._id}><td>{item.cropName}</td><td>{item.soilType}</td><td>{item.status}</td><td>{new Date(item.updatedAt).toLocaleDateString()}</td><td><button type="button" className="ag-btn ag-btn--white" onClick={() => changeStatus(item)}>{item.status === 'published' ? 'Unpublish' : 'Publish'}</button><button type="button" className="ag-btn ag-btn--ghost" onClick={() => remove(item)}>Delete</button></td></tr>)}</tbody></table>{!items.length && <p>No advisory content exists yet. Import or create content to begin.</p>}</div>}</main>;
+}

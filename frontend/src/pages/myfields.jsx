@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
   ArrowRight,
   Check,
+  Download,
   Flame,
   Layers,
   Loader2,
@@ -59,7 +60,7 @@ function normaliseField(f) {
 const EMPTY_FORM = {
   fieldName: '',
   fieldArea: '',
-  areaUnit: 'acres',
+  areaUnit: 'hectares',
   mainCrops: '',
   soilType: '',
   waterAvailability: '',
@@ -121,6 +122,11 @@ export default function MyFields() {
   /* ─── Add field ────────────────────────────────────────────────────────── */
   const handleAddField = async (e) => {
     e.preventDefault();
+    const requiredFields = ['fieldName', 'fieldArea', 'mainCrops', 'soilType', 'waterAvailability', 'plantingDate', 'currentCropStage'];
+    if (requiredFields.some((key) => !String(form[key] ?? '').trim())) {
+      toast.warning('Please fill up all fields.');
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -140,6 +146,15 @@ export default function MyFields() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleDeleteField = async (field) => {
+    if (!window.confirm(`Delete ${field.name}?`)) return;
+    try {
+      const res = await farmService.deleteField(field.id);
+      setFields((res.result?.fields || []).map(normaliseField));
+      toast.success('Field deleted successfully.');
+    } catch (err) { toast.error(err.message || 'Failed to delete field'); }
   };
 
   /* ─── Render ────────────────────────────────────────────────────────────── */
@@ -169,6 +184,9 @@ export default function MyFields() {
         </div>
 
         <div className="mf__headright">
+          <button type="button" className="ag-btn ag-btn--white" onClick={() => farmService.exportFieldsCsv().then(() => toast.success('Field CSV downloaded.')).catch((err) => toast.error(err.message || 'Export failed'))}>
+            <Download size={16} /> Export
+          </button>
           <span className="mf__acres">
             <Layers size={16} strokeWidth={2} />
             <strong>{totalAcres}</strong> Total Acres
@@ -240,6 +258,7 @@ export default function MyFields() {
                     type="button"
                     className="fcd__del"
                     aria-label={`Delete ${field.name}`}
+                    onClick={() => handleDeleteField(field)}
                   >
                     <Trash2 size={15} strokeWidth={1.9} />
                   </button>
@@ -342,9 +361,8 @@ export default function MyFields() {
                     value={form.areaUnit}
                     onChange={e => setForm(p => ({ ...p, areaUnit: e.target.value }))}
                   >
-                    <option value="acres">Acres</option>
                     <option value="hectares">Hectares</option>
-                    <option value="bigha">Bigha</option>
+                    <option value="acres">Acres</option>
                   </select>
                 </label>
 

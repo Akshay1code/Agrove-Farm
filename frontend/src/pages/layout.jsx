@@ -160,6 +160,7 @@ export default function Layout({ children }) {
             items={MANAGEMENT}
             onNav={closeSidebar}
           />
+          {profile?.role === 'admin' && <NavSection title="Administration" items={[{ to: '/admin/advisory', label: 'Advisory Content', Icon: Settings }]} onNav={closeSidebar} />}
         </nav>
 
         <div className="sb__sync">

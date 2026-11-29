@@ -1,5 +1,5 @@
 import { authHeaders } from './authService';
-import { apiRequest } from './apiClient';
+import { apiRequest, downloadFile } from './apiClient';
 
 const API_BASE_URL = '/farm/details';
 
@@ -42,4 +42,7 @@ export const farmService = {
       body: JSON.stringify(fieldPayload),
     });
   },
+  updateField: (fieldId, payload) => apiRequest(`${API_BASE_URL}/field/${fieldId}`, { method: 'PUT', credentials: 'include', body: JSON.stringify(payload) }),
+  deleteField: (fieldId) => apiRequest(`${API_BASE_URL}/field/${fieldId}`, { method: 'DELETE', credentials: 'include' }),
+  exportFieldsCsv: () => downloadFile('/farm/details/export/csv', `agrove-fields-${Date.now()}.csv`),
 };

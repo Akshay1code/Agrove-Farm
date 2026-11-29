@@ -1,83 +1,20 @@
-const Advisory = require("../models/advisory.model.js");
-const Farm = require("../models/farm.model.js");
-const ADVISORY_DATA = require("../data/advisorySeedData.js");
-const AppError = require("../utils/AppError.js");
+const Advisory = require('../models/advisory.model.js');
+const Farm = require('../models/farm.model.js');
+const AppError = require('../utils/AppError.js');
 
-const ensureSeeded = async () => {
-    const count = await Advisory.countDocuments();
-    if (count === 0) {
-        console.log("Seeding Advisory Knowledge Base into MongoDB...");
-        await Advisory.insertMany(ADVISORY_DATA);
-        console.log("Advisory Knowledge Base successfully seeded.");
-    }
-};
-
-const getAdvisoryService = async ({ crop, soil, stage }) => {
-    await ensureSeeded();
-
-    const query = {};
-    if (crop) {
-        query.cropName = new RegExp(`^${crop.trim()}$`, "i");
-    }
-    if (soil) {
-        query.soilType = new RegExp(`^${soil.trim()}$`, "i");
-    }
-
-    let record = await Advisory.findOne(query);
-
-    // If specific crop+soil combination not found, fallback to crop match
-    if (!record && crop) {
-        record = await Advisory.findOne({ cropName: new RegExp(`^${crop.trim()}$`, "i") });
-    }
-
-    // Default fallback to first advisory if still none found
-    if (!record) {
-        record = await Advisory.findOne();
-    }
-
-    if (!record) {
-        throw new AppError("No advisory guidance available", 404);
-    }
-
-    let activeStage = null;
-    if (stage) {
-        activeStage = record.stages.find(
-            (s) => s.stageName.toLowerCase() === stage.trim().toLowerCase()
-        );
-    }
-    if (!activeStage && record.stages.length > 0) {
-        activeStage = record.stages[0];
-    }
-
-    return {
-        advisory: record,
-        activeStage,
-        availableStages: Farm.CROP_STAGES
-    };
-};
-
-const getMetadataService = async () => {
-    await ensureSeeded();
-
-    const crops = await Advisory.distinct("cropName");
-    const soils = await Advisory.distinct("soilType");
-
-    return {
-        crops,
-        soils,
-        stages: Farm.CROP_STAGES
-    };
-};
-
-const seedDatabaseService = async () => {
-    await Advisory.deleteMany({});
-    const inserted = await Advisory.insertMany(ADVISORY_DATA);
-    return { count: inserted.length };
-};
-
-module.exports = {
-    getAdvisoryService,
-    getMetadataService,
-    seedDatabaseService,
-    ensureSeeded
-};
+const normalizeKey = (value = '') => String(value).trim().toLowerCase().replace(/\s+/g, '');
+const normalizeCropKey = (value = '') => { const key = normalizeKey(value); return key.endsWith('s') && !key.endsWith('ss') ? key.slice(0, -1) : key; };
+const stageFor = (advisory, stage) => advisory?.stages?.find((item) => item.stageName.toLowerCase() === String(stage || '').trim().toLowerCase()) || advisory?.stages?.[0] || null;
+const findBestMatch = (records, crop, soil) => { const cropKey = normalizeCropKey(crop); const soilKey = normalizeKey(soil); const exact = records.find((item) => item.cropKey === cropKey && item.soilKey === soilKey); if (exact) return { advisory: exact, match: 'exact' }; const anySoil = records.find((item) => item.cropKey === cropKey && item.soilKey === 'any'); if (anySoil) return { advisory: anySoil, match: 'exact' }; const cropOnly = records.find((item) => item.cropKey === cropKey); return cropOnly ? { advisory: cropOnly, match: 'crop-only' } : { advisory: null, match: 'none' }; };
+const getPublished = () => Advisory.find({ status: 'published' }).lean();
+const getAdvisoryService = async ({ crop, soil, stage }) => { const match = findBestMatch(await getPublished(), crop, soil); if (!match.advisory) throw new AppError('No advisory is available for this crop yet', 404); return { advisory: match.advisory, activeStage: stageFor(match.advisory, stage), match: match.match, availableStages: Farm.CROP_STAGES }; };
+const getForMyFieldsService = async (userId) => { const farm = await Farm.findOne({ user: userId }).lean(); const published = await getPublished(); return (farm?.fields || []).flatMap((field) => field.mainCrops.map((crop) => { const match = findBestMatch(published, crop, field.soilType); return { fieldId: field._id, fieldName: field.fieldName, crop, soil: field.soilType, stage: field.currentCropStage, match: match.match, advisory: match.advisory, activeStage: stageFor(match.advisory, field.currentCropStage) }; })); };
+const getMetadataService = async () => { const records = await getPublished(); return { crops: [...new Set(records.map((item) => item.cropName))].sort(), soils: [...new Set(records.map((item) => item.soilType))].sort(), stages: Farm.CROP_STAGES }; };
+const prepare = (body, userId, existing = {}) => { const allowed = ['cropName', 'soilType', 'overview', 'soilGuidance', 'stages', 'microclimateRisks']; const data = Object.fromEntries(allowed.filter((key) => body[key] !== undefined).map((key) => [key, body[key]])); if (!data.cropName || !data.soilType || !data.overview || !data.soilGuidance || !Array.isArray(data.stages) || !data.stages.length) throw new AppError('cropName, soilType, overview, soilGuidance and stages are required', 400); data.cropKey = normalizeCropKey(data.cropName); data.soilKey = normalizeKey(data.soilType); data.updatedBy = userId; if (!existing.createdBy) data.createdBy = userId; return data; };
+const adminList = (query) => Advisory.find({ ...(query.status ? { status: query.status } : {}), ...(query.crop ? { cropKey: normalizeCropKey(query.crop) } : {}) }).sort({ updatedAt: -1 });
+const adminCreate = async (body, userId) => Advisory.create({ ...prepare(body, userId), status: 'draft' });
+const adminUpdate = async (id, body, userId) => { const item = await Advisory.findById(id); if (!item) throw new AppError('Advisory not found', 404); Object.assign(item, prepare({ ...item.toObject(), ...body }, userId, item)); return item.save(); };
+const adminStatus = async (id, status, userId) => { if (!['draft', 'published'].includes(status)) throw new AppError('Invalid status', 400); const item = await Advisory.findByIdAndUpdate(id, { status, updatedBy: userId }, { new: true }); if (!item) throw new AppError('Advisory not found', 404); return item; };
+const adminDelete = async (id) => { const item = await Advisory.findByIdAndDelete(id); if (!item) throw new AppError('Advisory not found', 404); return item; };
+const adminImport = async (items, userId) => { const result = { created: 0, updated: 0, rejected: [] }; if (!Array.isArray(items)) throw new AppError('Import must be a JSON array', 400); for (const [index, body] of items.entries()) { try { const data = prepare(body, userId); const existing = await Advisory.exists({ cropKey: data.cropKey, soilKey: data.soilKey }); await Advisory.findOneAndUpdate({ cropKey: data.cropKey, soilKey: data.soilKey }, { ...data, status: 'draft' }, { upsert: true, new: true, setDefaultsOnInsert: true }); result[existing ? 'updated' : 'created'] += 1; } catch (error) { result.rejected.push({ index, reason: error.message }); } } return result; };
+module.exports = { normalizeKey, normalizeCropKey, findBestMatch, stageFor, getAdvisoryService, getForMyFieldsService, getMetadataService, adminList, adminCreate, adminUpdate, adminStatus, adminDelete, adminImport };

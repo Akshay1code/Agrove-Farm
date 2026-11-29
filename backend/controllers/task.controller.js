@@ -1,13 +1,12 @@
 let taskService = require('../services/task.service.js')
-let { sendCsv } = require('../utils/exportCSV.util.js')
+let { sendCsv } = require('../utils/exportCsv.util.js')
 
 const TASK_EXPORT_COLUMNS = [
-    { header: 'Title', key: 'title' },
-    { header: 'Description', key: 'description' },
-    { header: 'Priority', key: 'priority' },
-    { header: 'Status', key: 'status' },
-    { header: 'Due Date', value: (row) => row.dueDate ? new Date(row.dueDate).toLocaleDateString() : '' },
-    { header: 'Logged On', value: (row) => row.createdAt ? new Date(row.createdAt).toLocaleString() : '' },
+    { header: 'Type', key: 'type' },
+    { header: 'Field', key: 'field' },
+    { header: 'Date', value: (row) => row.date ? new Date(row.date).toISOString().slice(0, 10) : '' },
+    { header: 'Notes', key: 'notes' },
+    { header: 'Yield (kg)', key: 'yieldKg' },
 ]
 
 let handleCreateTask = async (req, res, next) => {

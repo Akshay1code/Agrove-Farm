@@ -20,11 +20,12 @@ const fieldSchema = new mongoose.Schema({
     fieldArea: {
         type: Number,
         required: true,
-        min: 0
+        min: 0.0001
     },
     areaUnit: {
         type: String,
-        default: "acres"
+        enum: ["hectares", "acres"],
+        default: "hectares"
     },
     mainCrops: {
         type: [String],

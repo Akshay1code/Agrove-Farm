@@ -54,6 +54,10 @@ export default function Auth() {
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    if (!username.trim() || !password.trim()) {
+      toast.warning('Please fill up all fields.');
+      return;
+    }
     try {
       await authService.login(username, password);
       toast.success('Logged in successfully!');

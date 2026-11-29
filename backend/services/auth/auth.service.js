@@ -9,14 +9,14 @@ let session = require('./session.service.js')
 
 let signupService = async (data)=>{
     try{
-        data.password = bcrypt.hashSync(data.password,10)
-        data.username = `${data.nickname}_${Math.floor(1000 + Math.random()*9000)}`
-        const users = new Users(data);
+        const { name, nickname, location, mobileNo, email, password, age } = data || {};
+        if (!nickname || !email || !password || !mobileNo) throw new AppError('Required signup fields are missing', 400);
+        const username = `${nickname}_${crypto.randomInt(1000, 10000)}`;
+        const users = new Users({ name, nickname, location, mobileNo, email, age, username, password: bcrypt.hashSync(password,10) });
         await users.save()
-        return {status :true, username:data.username}
+        return {status :true, username}
     }
     catch(err){
-        console.log("SIGNUP ERROR:", err)   // add this line temporarily
         if (err.code === 11000) {
             throw new AppError("User already exists", 409);
         }
@@ -31,7 +31,7 @@ let loginService = async (req)=>{
         throw new AppError("Username not found",400)
     }
     if(!bcrypt.compareSync(password,user.password)){
-        throw new AppError("Passowrd Incorrect",400)
+        throw new AppError("Password incorrect",400)
     }
     
     req.body._id = user._id
@@ -45,10 +45,10 @@ let loginService = async (req)=>{
 }
 
 let updateService = async (data,id)=>{
-    if(! /^\$2[aby]?\$\d{2}\$/.test(data.password)){
-        data.password= bcrypt.hashSync(data.password,10)
-    }
-    await Users.updateOne({_id:id},{$set:data})
+    const allowed = ['name', 'nickname', 'location', 'mobileNo', 'email', 'age'];
+    const update = Object.fromEntries(allowed.filter((key) => data[key] !== undefined).map((key) => [key, data[key]]));
+    if (data.password) update.password = bcrypt.hashSync(data.password, 10);
+    await Users.updateOne({_id:id},{$set:update})
     return
 }
 
@@ -58,7 +58,7 @@ let deleteService = async (id)=>{
 }
 
 let profileService = async (id)=>{
-    return await Users.findById(id)   
+    return await Users.findById(id).select('-password')
 }
 
 let otpCreateService = async (req)=>{
@@ -68,7 +68,7 @@ let otpCreateService = async (req)=>{
     }
     let data = {
         email: email,
-        otp: Math.floor(100000 + Math.random()*900000),
+        otp: String(crypto.randomInt(100000, 1000000)),
         expiresAt: Date.now() + 5*60*1000
     }
     await OTP.updateOne({email}, {$set:data}, {upsert:true})

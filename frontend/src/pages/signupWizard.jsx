@@ -131,6 +131,9 @@ export default function SignupWizard({ onBackToLogin }) {
       if (message) stepErrors[key] = message;
     });
     if (Object.keys(stepErrors).length > 0) {
+      if (step.fields.some((key) => !String(form[key] ?? '').trim())) {
+        toast.warning('Please fill up all fields.');
+      }
       setErrors((prev) => ({ ...prev, ...stepErrors }));
       return;
     }
@@ -145,6 +148,9 @@ export default function SignupWizard({ onBackToLogin }) {
       if (message) stepErrors[key] = message;
     });
     if (Object.keys(stepErrors).length > 0) {
+      if (step.fields.some((key) => !String(form[key] ?? '').trim())) {
+        toast.warning('Please fill up all fields.');
+      }
       setErrors((prev) => ({ ...prev, ...stepErrors }));
       return;
     }

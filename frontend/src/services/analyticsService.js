@@ -1,7 +1,7 @@
 import { apiRequest } from './apiClient';
 
 export const analyticsService = {
-  cropByArea: (farmId) => apiRequest(`/farm/analytics/crop-by-area/${farmId}`, {
+  cropByArea: () => apiRequest('/farm/analytics/crop-by-area', {
     method: 'GET',
     credentials: 'include',
     suppressGlobalError: true,

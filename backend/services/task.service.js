@@ -1,131 +1,75 @@
-let Task = require('../models/task.model')
-let Users = require('../models/users.model')
-const AppError = require("../utils/AppError");
+const Task = require('../models/task.model');
+const Farm = require('../models/farm.model');
+const Users = require('../models/users.model');
+const AppError = require('../utils/AppError');
 
-const DEFAULT_LIMIT = 5;
+const getOwnedField = async (fieldId, userId) => {
+  const farm = await Farm.findOne({ user: userId });
+  const field = farm?.fields.id(fieldId);
+  if (!field) throw new AppError('Field not found', 404);
+  return field;
+};
 
-let createTaskService = async (data, userId) => {
-    let { title, description, dueDate, priority, status } = data;
+const validateActivity = (data) => {
+  const { type, field, date } = data || {};
+  if (!type || !field || !date) throw new AppError('type, field and date are required', 400);
+  if (!Task.ACTIVITY_TYPES.includes(type)) throw new AppError('Invalid activity type', 400);
+};
+const withFieldDetails = async (tasks, userId) => {
+  const farm = await Farm.findOne({ user: userId });
+  const fields = new Map((farm?.fields || []).map((field) => [String(field._id), field]));
+  return tasks.map((task) => { const item = task.toObject ? task.toObject() : task; return { ...item, field: fields.get(String(item.field)) || item.field }; });
+};
 
-    if (!title) {
-        throw new AppError("title is required", 400);
-    }
+const createTaskService = async (data, userId) => {
+  validateActivity(data);
+  await getOwnedField(data.field, userId);
+  const task = new Task({ user: userId, type: data.type, field: data.field, date: data.date, notes: data.notes || '', yieldKg: data.yieldKg });
+  try { return await task.save(); } catch (err) { throw new AppError(err.name === 'ValidationError' ? err.message : 'Unable to create activity', 400); }
+};
 
-    let task = new Task({
-        user: userId,
-        title,
-        description,
-        dueDate,
-        priority,
-        status
-    });
+const getTasksService = async (userId, queryLimit) => {
+  let limit;
+  if (queryLimit !== undefined) {
+    limit = parseInt(queryLimit, 10);
+    if (!Number.isInteger(limit) || limit <= 0) throw new AppError('limit must be a positive number', 400);
+  }
+  const query = Task.find({ user: userId }).sort({ date: -1 }).populate('field', 'fieldName mainCrops');
+  if (limit) query.limit(limit);
+  const tasks = await query;
+  return { tasks: await withFieldDetails(tasks, userId), limitUsed: limit || tasks.length };
+};
 
-    try {
-        await task.save();
-    } catch (err) {
-        if (err.name === "ValidationError") {
-            throw new AppError(err.message, 400);
-        }
-        throw new AppError("Unable to create task", 500);
-    }
+const getTaskByIdService = async (taskId, userId) => {
+  const task = await Task.findOne({ _id: taskId, user: userId }).populate('field', 'fieldName mainCrops');
+  if (!task) throw new AppError('Activity not found', 404);
+  const [withDetails] = await withFieldDetails([task], userId);
+  return withDetails;
+};
 
-    return task;
-}
+const updateTaskService = async (taskId, data, userId) => {
+  const task = await Task.findOne({ _id: taskId, user: userId });
+  if (!task) throw new AppError('Activity not found', 404);
+  if (data.field) await getOwnedField(data.field, userId);
+  ['type', 'field', 'date', 'notes', 'yieldKg'].forEach((key) => { if (data[key] !== undefined) task[key] = data[key]; });
+  validateActivity(task);
+  try { return await task.save(); } catch (err) { throw new AppError(err.name === 'ValidationError' ? err.message : 'Unable to update activity', 400); }
+};
 
-let getTasksService = async (userId, queryLimit) => {
-    let limit = DEFAULT_LIMIT;
+const deleteTaskService = async (taskId, userId) => {
+  const task = await Task.findOneAndDelete({ _id: taskId, user: userId });
+  if (!task) throw new AppError('Activity not found', 404);
+  return task;
+};
 
-    if (queryLimit !== undefined) {
-        let parsed = parseInt(queryLimit, 10);
-        if (isNaN(parsed) || parsed <= 0) {
-            throw new AppError("limit must be a positive number", 400);
-        }
-        limit = parsed;
-    } else {
-        let user = await Users.findById(userId);
-        if (user && user.dashboardTaskLimit) {
-            limit = user.dashboardTaskLimit;
-        }
-    }
+const setDashboardLimitService = async (limit, userId) => {
+  const parsed = parseInt(limit, 10);
+  if (!Number.isInteger(parsed) || parsed <= 0) throw new AppError('limit must be a positive number', 400);
+  const user = await Users.findByIdAndUpdate(userId, { dashboardTaskLimit: parsed }, { new: true });
+  if (!user) throw new AppError('User not found', 404);
+  return user.dashboardTaskLimit;
+};
 
-    let tasks = await Task.find({ user: userId })
-        .sort({ createdAt: -1 })
-        .limit(limit);
+const getAllTasksForExportService = async (userId) => withFieldDetails(await Task.find({ user: userId }).sort({ date: -1 }), userId);
 
-    return { tasks, limitUsed: limit };
-}
-
-let getTaskByIdService = async (taskId, userId) => {
-    let task = await Task.findOne({ _id: taskId, user: userId });
-    if (!task) {
-        throw new AppError("Task not found", 404);
-    }
-    return task;
-}
-
-let updateTaskService = async (taskId, data, userId) => {
-    let task = await Task.findOne({ _id: taskId, user: userId });
-    if (!task) {
-        throw new AppError("Task not found", 404);
-    }
-
-    let { title, description, dueDate, priority, status } = data;
-    if (title !== undefined) task.title = title;
-    if (description !== undefined) task.description = description;
-    if (dueDate !== undefined) task.dueDate = dueDate;
-    if (priority !== undefined) task.priority = priority;
-    if (status !== undefined) task.status = status;
-
-    try {
-        await task.save();
-    } catch (err) {
-        if (err.name === "ValidationError") {
-            throw new AppError(err.message, 400);
-        }
-        throw new AppError("Unable to update task", 500);
-    }
-
-    return task;
-}
-
-let deleteTaskService = async (taskId, userId) => {
-    let task = await Task.findOneAndDelete({ _id: taskId, user: userId });
-    if (!task) {
-        throw new AppError("Task not found", 404);
-    }
-    return task;
-}
-
-let setDashboardLimitService = async (limit, userId) => {
-    let parsed = parseInt(limit, 10);
-    if (isNaN(parsed) || parsed <= 0) {
-        throw new AppError("limit must be a positive number", 400);
-    }
-
-    let user = await Users.findByIdAndUpdate(
-        userId,
-        { dashboardTaskLimit: parsed },
-        { new: true }
-    );
-
-    if (!user) {
-        throw new AppError("User not found", 404);
-    }
-
-    return user.dashboardTaskLimit;
-}
-
-let getAllTasksForExportService = async (userId) => {
-    let tasks = await Task.find({ user: userId }).sort({ createdAt: -1 });
-    return tasks;
-}
-
-module.exports = {
-    createTaskService,
-    getTasksService,
-    getTaskByIdService,
-    updateTaskService,
-    deleteTaskService,
-    setDashboardLimitService,
-    getAllTasksForExportService
-}
+module.exports = { createTaskService, getTasksService, getTaskByIdService, updateTaskService, deleteTaskService, setDashboardLimitService, getAllTasksForExportService };

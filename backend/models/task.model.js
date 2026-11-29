@@ -1,7 +1,6 @@
 const mongoose = require("mongoose");
 
-const PRIORITIES = ["Low", "Medium", "High"];
-const STATUSES = ["Pending", "In Progress", "Completed"];
+const ACTIVITY_TYPES = ["sowing", "irrigation", "pesticide", "fertiliser", "harvest"];
 
 const taskSchema = new mongoose.Schema({
     user: {
@@ -9,33 +8,14 @@ const taskSchema = new mongoose.Schema({
         ref: "Users",
         required: true
     },
-    title: {
-        type: String,
-        required: true,
-        trim: true
-    },
-    description: {
-        type: String,
-        trim: true,
-        default: ""
-    },
-    dueDate: {
-        type: Date
-    },
-    priority: {
-        type: String,
-        enum: PRIORITIES,
-        default: "Medium"
-    },
-    status: {
-        type: String,
-        enum: STATUSES,
-        default: "Pending"
-    }
+    type: { type: String, enum: ACTIVITY_TYPES, required: true },
+    field: { type: require('mongoose').Schema.Types.ObjectId, required: true },
+    date: { type: Date, required: true },
+    notes: { type: String, trim: true, default: "" },
+    yieldKg: { type: Number, min: 0 }
 }, { timestamps: true });
 
 const Task = mongoose.model("Task", taskSchema);
-Task.PRIORITIES = PRIORITIES;
-Task.STATUSES = STATUSES;
+Task.ACTIVITY_TYPES = ACTIVITY_TYPES;
 
 module.exports = Task;

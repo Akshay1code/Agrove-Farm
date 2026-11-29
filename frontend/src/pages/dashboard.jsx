@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   ClipboardPen,
-  Droplet,
   Grid3x3,
   Leaf,
   Map,
@@ -13,7 +12,6 @@ import {
   Power,
   Radio,
   Sprout,
-  Sun,
   Waves,
   Wheat,
 } from 'lucide-react';
@@ -22,6 +20,7 @@ import { authService } from '../services/authService';
 import { farmService } from '../services/farmService';
 import { analyticsService } from '../services/analyticsService';
 import { taskService } from '../services/taskService';
+import WeatherCard from '../components/WeatherCard';
 
 const KPIS = [
   {
@@ -76,12 +75,13 @@ export default function Dashboard() {
   const [analytics, setAnalytics] = useState(null);
   const [activities, setActivities] = useState([]);
   const [hoveredCrop, setHoveredCrop] = useState(null);
+  const [weatherCurrent, setWeatherCurrent] = useState(null);
 
   useEffect(() => {
     authService.profile().then(setProfile).catch(() => {});
-    taskService.getTasks().then((data) => setActivities(data.result || [])).catch(() => setActivities([]));
+    taskService.getTasks().then((data) => setActivities((data.result || []).map((item) => ({ ...item, title: item.type, description: item.notes, status: 'Recorded', createdAt: item.date })))).catch(() => setActivities([]));
     farmService.getFarm({ suppressGlobalError: true })
-      .then((data) => data.result?.farm_id && analyticsService.cropByArea(data.result.farm_id))
+      .then(() => analyticsService.cropByArea())
       .then((data) => data?.payload && setAnalytics(data.payload))
       .catch(() => {});
   }, []);
@@ -102,17 +102,16 @@ export default function Dashboard() {
             </span>
             <span className="db__metasep">•</span>
             <span className="db__metachip db__metachip--plain">
-              <Sun size={13} strokeWidth={2.1} />
-              Sunny 24°C
+              {weatherCurrent ? `${Math.round(weatherCurrent.temperature)}°C` : 'Weather unavailable'}
+              {weatherCurrent ? `${Math.round(weatherCurrent.temperature)}°C` : 'Weather unavailable'}
             </span>
             <span className="db__metasep">•</span>
-            <span className="db__metachip db__metachip--plain">45% Humidity</span>
+            {weatherCurrent && <span className="db__metachip db__metachip--plain">{weatherCurrent.humidity}% humidity</span>}
           </div>
 
           <h1 className="db__title">Good morning, {displayName}</h1>
           <p className="db__sub">
-            Telemetry feeds are fully synced across all 6 production parcels.
-            Conditions remain primed for late-spring field management.
+            Your farm activity and field records are summarized below.
           </p>
         </div>
 
@@ -131,6 +130,8 @@ export default function Dashboard() {
           </NavLink>
         </div>
       </section>
+
+      <WeatherCard location={profile?.location} onCurrent={setWeatherCurrent} />
 
       {/* --------------------------------- KPIs ------------------------------- */}
       <section className="db__kpis">
@@ -156,24 +157,6 @@ export default function Dashboard() {
           </article>
         ))}
 
-        {/* moisture card carries its own badge + delta row */}
-        <article className="kpi ag-card">
-          <header className="kpi__head">
-            <p className="kpi__label">Soil Moisture Index</p>
-            <span className="ag-icon-tile kpi__icon kpi__icon--green">
-              <Droplet size={18} strokeWidth={1.9} />
-            </span>
-          </header>
-
-          <p className="kpi__value">
-            68% <span className="ag-badge ag-badge--green kpi__badge">Optimal</span>
-          </p>
-
-          <p className="kpi__foot kpi__foot--split">
-            <span>Target: 60-75%</span>
-            <strong>+2.1% (24h)</strong>
-          </p>
-        </article>
       </section>
 
       {/* ---------------------------- middle two-up --------------------------- */}
@@ -308,16 +291,14 @@ export default function Dashboard() {
 
         <div className="adv__body">
           <p className="adv__tags">
-            <span className="ag-badge ag-badge--amber">Urgent Advisory</span>
+            <span className="ag-badge ag-badge--amber">Farm Advisory</span>
             <span className="adv__engine">Agronomy Engine</span>
           </p>
           <h2 className="adv__title">
-            Optimal planting conditions window across next 48h before rainfall
+            Review crop and soil guidance for your registered fields
           </h2>
           <p className="adv__note">
-            Low wind speeds (4-6 km/h) and consistent topsoil temperature (16°C)
-            make the next 48 hours ideal for legume seeding before Thursday
-            evening
+            Open the advisory hub to see recommendations matched to your crop and soil records.
           </p>
         </div>
 

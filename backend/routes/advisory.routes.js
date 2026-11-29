@@ -1,9 +1,17 @@
-const express = require("express");
+const express = require('express');
 const router = express.Router();
-const advisoryController = require("../controllers/advisory.controller.js");
-
-router.get("/meta", advisoryController.handleGetMetadata);
-router.post("/seed", advisoryController.handleSeedAdvisory);
-router.get("/", advisoryController.handleGetAdvisory);
-
+const controller = require('../controllers/advisory.controller.js');
+const auth = require('../middlewares/auth.middleware.js');
+const requireRole = require('../middlewares/role.middleware.js');
+router.use(auth);
+router.get('/for-my-fields', controller.handleForMyFields);
+router.get('/meta', controller.handleGetMetadata);
+router.get('/', controller.handleGetAdvisory);
+router.get('/admin', requireRole('admin'), controller.handleAdminList);
+router.get('/admin/:id', requireRole('admin'), controller.handleAdminGet);
+router.post('/admin', requireRole('admin'), controller.handleAdminCreate);
+router.post('/admin/import', requireRole('admin'), controller.handleAdminImport);
+router.put('/admin/:id', requireRole('admin'), controller.handleAdminUpdate);
+router.patch('/admin/:id/status', requireRole('admin'), controller.handleAdminStatus);
+router.delete('/admin/:id', requireRole('admin'), controller.handleAdminDelete);
 module.exports = router;

@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema({
+    role: { type: String, enum: ['farmer', 'admin'], default: 'farmer' },
     name: String,
     nickname:String,
     username:String,
