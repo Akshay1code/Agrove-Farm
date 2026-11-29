@@ -1,6 +1,7 @@
 let farmService = require('../services/farm.service.js')
 let Farm = require('../models/farm.model.js')
 let { sendCsv } = require('../utils/exportCsv.util.js')
+const audit = require('../services/audit.service.js')
 
 let handleSetupFarm = async (req, res, next) => {
     try {
@@ -32,6 +33,7 @@ let handleGetFarm = async (req, res, next) => {
 let handleAddField = async (req, res, next) => {
     try {
         let farm = await farmService.addFieldService(req.body, req.user.id)
+        audit.log({ req, action: 'FIELD_CREATE', resourceType: 'Field' })
         res.status(201).json({
             status: true,
             msg: "Field added successfully",
@@ -44,11 +46,17 @@ let handleAddField = async (req, res, next) => {
 }
 
 let handleUpdateField = async (req, res, next) => {
-    try { res.status(200).json({ status: true, result: await farmService.updateFieldService(req.params.fieldId, req.body, req.user.id) }); } catch (err) { next(err); }
+    try { res.status(200).json({ status: true, result: await farmService.updateFieldService(req.params.fieldId, req.body, req.user.id) }); audit.log({ req, action: 'FIELD_UPDATE', resourceType: 'Field', resourceId: req.params.fieldId, changes: Object.fromEntries(Object.keys(req.body || {}).map((key) => [key, '[changed]'])) }); } catch (err) { next(err); }
 }
 
 let handleDeleteField = async (req, res, next) => {
-    try { res.status(200).json({ status: true, result: await farmService.deleteFieldService(req.params.fieldId, req.user.id) }); } catch (err) { next(err); }
+    try { res.status(200).json({ status: true, result: await farmService.deleteFieldService(req.params.fieldId, req.user.id) }); audit.log({ req, action: 'FIELD_DELETE', resourceType: 'Field', resourceId: req.params.fieldId }); } catch (err) { next(err); }
+}
+let handleDeleteFarm = async (req, res, next) => {
+    try { const farm = await farmService.deleteFarmService(req.user.id); res.status(200).json({ status: true, msg: 'Farm and all fields deleted successfully', result: { deletedFields: farm.fields.length } }); } catch (err) { next(err); }
+}
+let handleUpdateFarm = async (req, res, next) => {
+    try { res.status(200).json({ status: true, result: await farmService.updateFarmService(req.body, req.user.id) }); } catch (err) { next(err); }
 }
 
 let handleExportFields = async (req, res, next) => {
@@ -59,8 +67,8 @@ let handleExportFields = async (req, res, next) => {
             { header: 'Farm', key: 'farmName' }, { header: 'Field', key: 'fieldName' }, { header: 'Area', key: 'fieldArea' },
             { header: 'Unit', key: 'areaUnit' }, { header: 'Main Crops', key: 'mainCrops' }, { header: 'Soil', key: 'soilType' },
             { header: 'Planting Date', value: (row) => row.plantingDate ? new Date(row.plantingDate).toISOString().slice(0, 10) : '' },
-        ], rows);
+        ], rows); audit.log({ req, action: 'EXPORT_FIELDS_CSV', resourceType: 'Farm', resourceId: req.user.id });
     } catch (err) { next(err); }
 }
 
-module.exports = { handleSetupFarm, handleGetFarm, handleAddField, handleUpdateField, handleDeleteField, handleExportFields }
+module.exports = { handleSetupFarm, handleGetFarm, handleAddField, handleUpdateField, handleDeleteField, handleDeleteFarm, handleUpdateFarm, handleExportFields }

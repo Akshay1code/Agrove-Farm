@@ -26,6 +26,15 @@ export function getFarmTips(daily = [], current = {}) {
   return tips.slice(0, 2);
 }
 
+export function getWeatherAdvisory(daily = [], current = {}) {
+  const impacts = [];
+  if (daily.slice(0, 2).some((day) => day.rainMm >= 5 || day.rainChance >= 60)) impacts.push({ tone: 'rain', title: 'Rain impact', text: 'Delay irrigation and spraying; check drainage around low-lying fields.' });
+  if (daily.slice(0, 3).every((day) => day.rainMm < 1 && day.tMax >= 35)) impacts.push({ tone: 'heat', title: 'Heat and water stress', text: 'Plan early-morning irrigation and monitor young crops for wilting.' });
+  if (daily.some((day) => day.tMin <= 4) || current.temperature <= 4) impacts.push({ tone: 'frost', title: 'Frost risk', text: 'Protect sensitive crops and avoid overnight field operations.' });
+  if (current.windKmh >= 25 || daily.some((day) => day.windKmh >= 25)) impacts.push({ tone: 'wind', title: 'Wind impact', text: 'Avoid spraying and secure exposed crop supports.' });
+  return impacts.slice(0, 3);
+}
+
 async function getJson(url, signal) {
   const response = await fetch(url, { signal });
   if (!response.ok) throw new Error('Weather request failed');

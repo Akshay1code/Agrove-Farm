@@ -5,6 +5,12 @@
   flex-direction: column;
   gap: 18px;
 }
+.db__empty { display: flex; align-items: center; gap: 16px; padding: 22px 24px; color: var(--green-800); }
+.db__empty h2 { font-size: 17px; color: var(--green-900); }
+.db__empty p { margin-top: 4px; color: var(--ink-500); font-size: 13px; }
+.db__empty .ag-btn { margin-left: auto; flex: none; }
+.db__grid--empty { display: none; }
+@media (max-width: 640px) { .db__empty { align-items: flex-start; flex-direction: column; } .db__empty .ag-btn { margin-left: 0; } }
 
 /* ------------------------------- greeting ------------------------------- */
 

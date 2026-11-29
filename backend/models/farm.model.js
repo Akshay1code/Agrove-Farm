@@ -53,7 +53,9 @@ const fieldSchema = new mongoose.Schema({
         type: String,
         required: true,
         enum: CROP_STAGES
-    }
+    },
+    photoUrl: { type: String, trim: true },
+    photoPublicId: { type: String, trim: true }
 }, { timestamps: true });
 
 const farmSchema = new mongoose.Schema({
@@ -72,6 +74,8 @@ const farmSchema = new mongoose.Schema({
         required: true,
         trim: true
     },
+    photoUrl: { type: String, trim: true },
+    photoPublicId: { type: String, trim: true },
     fields: [fieldSchema]
 }, { timestamps: true });
 

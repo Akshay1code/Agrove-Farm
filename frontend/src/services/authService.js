@@ -57,6 +57,7 @@ export const authService = {
       credentials: 'include',
     }).then((data) => data.result || data);
   },
+  update: async (profileData) => apiRequest(`${API_BASE_URL}/update`, { method: 'POST', headers: authHeaders(), credentials: 'include', body: JSON.stringify(profileData) }),
 
   signup: async (userData) => {
     const response = await fetch(`${API_BASE_URL}/signup`, {

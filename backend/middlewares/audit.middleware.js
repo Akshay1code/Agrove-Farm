@@ -1,0 +1,2 @@
+const auditService = require('../services/audit.service.js');
+module.exports = (req, res, next) => { res.once('finish', () => { if ((res.statusCode === 401 || res.statusCode === 403) && req.originalUrl.startsWith('/farm/admin')) auditService.log({ req, action: 'ACCESS_DENIED', resourceType: 'API', changes: { method: req.method, route: req.originalUrl.split('?')[0] }, outcome: 'denied', reason: `HTTP ${res.statusCode}` }); }); next(); };

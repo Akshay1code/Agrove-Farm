@@ -1,9 +1,10 @@
-import { authHeaders } from './authService';
+import { authHeaders, authService } from './authService';
 import { apiRequest, downloadFile } from './apiClient';
 
 const API_BASE_URL = '/farm/details';
 
 export const farmService = {
+  uploadPhoto: async (file, module = 'farms') => { try { await authService.refresh(); } catch { /* current token may still be valid */ } const form = new FormData(); form.append('image', file); form.append('module', module); const token = authHeaders(); return apiRequest('/farm/uploads/image', { method: 'POST', headers: token.Authorization ? { Authorization: token.Authorization } : {}, credentials: 'include', body: form }); },
   /**
    * GET /farm/details/get
    * Returns { status, hasFarm, result: { farmName, fields: [...] } }
@@ -42,6 +43,8 @@ export const farmService = {
       body: JSON.stringify(fieldPayload),
     });
   },
+  deleteFarm: () => apiRequest(`${API_BASE_URL}/delete`, { method: 'DELETE', credentials: 'include' }),
+  updateFarm: (payload) => apiRequest(`${API_BASE_URL}/update`, { method: 'PUT', credentials: 'include', body: JSON.stringify(payload) }),
   updateField: (fieldId, payload) => apiRequest(`${API_BASE_URL}/field/${fieldId}`, { method: 'PUT', credentials: 'include', body: JSON.stringify(payload) }),
   deleteField: (fieldId) => apiRequest(`${API_BASE_URL}/field/${fieldId}`, { method: 'DELETE', credentials: 'include' }),
   exportFieldsCsv: () => downloadFile('/farm/details/export/csv', `agrove-fields-${Date.now()}.csv`),

@@ -5,6 +5,18 @@
     flex-direction: column;
     gap: 18px;
 }
+.fcd__photo { display: block; width: 100%; height: 150px; object-fit: cover; }
+.mf__field--full { grid-column: 1 / -1; margin-bottom: 16px; }
+.mf__field--full input[type='file'] { width: 100%; min-height: 58px; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: var(--r-md); background: var(--green-50); color: var(--ink-500); cursor: pointer; }
+.mf__field--full input[type='file']:hover { border-color: var(--green-500); background: var(--green-100); }
+.mf__field--full input[type='file']:focus-visible { outline: 2px solid var(--green-600); outline-offset: 2px; }
+.mf__field--full input[type='file']::file-selector-button { margin-right: 12px; padding: 8px 13px; border: 1px solid var(--green-700); border-radius: var(--r-sm); background: var(--green-800); color: #fff; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.mf__field--full input[type='file']::file-selector-button:hover { background: var(--green-900); }
+.mf__farm { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-color: var(--green-100); background: linear-gradient(110deg, var(--green-50), var(--surface)); }
+.mf__farmicon { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: var(--r-md); background: var(--green-800); color: #fff; }
+.mf__farmcopy { min-width: 190px; }.mf__farmlabel { color: var(--green-600); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }.mf__farmcopy h2 { margin-top: 2px; color: var(--green-900); font-size: 19px; }.mf__farmcopy p:last-child { margin-top: 3px; color: var(--ink-500); font-size: 12px; }
+.mf__farmfields { display: flex; flex: 1; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }.mf__farmfields span { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border: 1px solid var(--line-soft); border-radius: var(--r-pill); background: var(--surface); color: var(--ink-700); font-size: 12px; }.mf__farmfields b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--green-100); color: var(--green-800); font-size: 10px; }
+@media (max-width: 700px) { .mf__farm { align-items: flex-start; flex-wrap: wrap; }.mf__farmfields { justify-content: flex-start; width: 100%; margin-left: 58px; } }
 
 /* -------------------------------- header -------------------------------- */
 
@@ -214,13 +226,10 @@
 }
 
 .fcd__acres {
-    position: absolute;
-    right: 12px;
-    bottom: 10px;
+    padding: 10px 16px 0;
     font-size: 12px;
     font-weight: 600;
-    color: #fff;
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+    color: var(--green-800);
 }
 
 .fcd__acres strong {

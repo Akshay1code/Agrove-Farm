@@ -1,8 +1,10 @@
 let authService = require('../services/auth/auth.service.js')
+const auditService = require('../services/audit.service.js')
 
 let handleSignup = async (req,res,next)=>{
     try {
         let result = await authService.signupService(req.body)
+        auditService.log({ req, action: 'USER_SIGNUP', resourceType: 'User', resourceId: result.username })
         res.status(200).json({
             msg:"Login successful",
             username:result.username
@@ -15,7 +17,9 @@ let handleSignup = async (req,res,next)=>{
 
 let handleLogin = async (req,res,next)=>{
     try{
+        req.auditUsername = req.body?.username
         let result = await authService.loginService(req)
+        auditService.log({ req, action: 'LOGIN_SUCCESS', resourceType: 'User', resourceId: req.body._id })
         res.cookie("refreshToken", result.refreshtoken, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
@@ -28,6 +32,7 @@ let handleLogin = async (req,res,next)=>{
         })
     }
     catch(err){
+        auditService.log({ req, action: 'LOGIN_FAILED', resourceType: 'User', outcome: 'failed', reason: err.message })
         next(err)
     }
 }
@@ -35,6 +40,7 @@ let handleLogin = async (req,res,next)=>{
 let handleUpdate = async (req,res,next)=>{
     try{
         await authService.updateService(req.body,req.user.id)
+        auditService.log({ req, action: req.user.role === 'admin' ? 'ADMIN_PROFILE_UPDATE' : 'PROFILE_UPDATE', resourceType: 'User', resourceId: req.user.id, changes: Object.fromEntries(Object.keys(req.body || {}).map((key) => [key, '[changed]'])) })
         res.status(200).json({
             status:true,
             msg:"Profile Updated Successfully"
@@ -74,6 +80,7 @@ let handleProfile = async (req,res,next)=>{
 let handleOtpCreate = async (req,res,next)=>{
     try{
         await authService.otpCreateService(req)
+        auditService.log({ req, action: 'OTP_REQUEST', resourceType: 'User', changes: { email: 'requested' } })
         res.status(200).json({
             status:true,
             msg:"Email Sent Successfully"
@@ -87,6 +94,7 @@ let handleOtpCreate = async (req,res,next)=>{
 let handleVerifyOtp = async (req,res,next)=>{
     try{
         let result = await authService.verifyOtpService(req)
+        auditService.log({ req, action: 'OTP_VERIFY', resourceType: 'User', outcome: 'success' })
         res.status(200).json({
             status:true,
             msg:"OTP Verfied Successfully"
@@ -100,6 +108,7 @@ let handleVerifyOtp = async (req,res,next)=>{
 let handleLogout = async(req,res,next)=>{
     try{
         let result = await authService.logoutService(req)
+        auditService.log({ req, action: 'LOGOUT', resourceType: 'Session', resourceId: req.user.session_id })
         res.clearCookie("refreshToken", {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',

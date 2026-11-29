@@ -7,6 +7,7 @@ import {
   Flame,
   Layers,
   Loader2,
+  MapPin,
   Pencil,
   Plus,
   Radio,
@@ -53,6 +54,7 @@ function normaliseField(f) {
     waterAvailability: f.waterAvailability,
     plantingDate: f.plantingDate,
     currentCropStage: f.currentCropStage,
+    photoUrl: f.photoUrl,
     status: stageStatus(f.currentCropStage),
   };
 }
@@ -78,6 +80,8 @@ export default function MyFields() {
   const [showModal, setShowModal]   = useState(false);
   const [form, setForm]             = useState(EMPTY_FORM);
   const [saving, setSaving]         = useState(false);
+  const [photoFile, setPhotoFile]   = useState(null);
+  const [editingField, setEditingField] = useState(null);
 
   /* ─── Fetch on mount ───────────────────────────────────────────────────── */
   useEffect(() => {
@@ -134,19 +138,26 @@ export default function MyFields() {
         fieldArea: parseFloat(form.fieldArea),
         mainCrops: form.mainCrops.split(',').map(c => c.trim()).filter(Boolean),
       };
-
-      const res = await farmService.addField(payload);
+      if (photoFile) {
+        const upload = await farmService.uploadPhoto(photoFile, 'fields');
+        payload.photoUrl = upload.result?.url;
+        payload.photoPublicId = upload.result?.publicId;
+      }
+      const res = editingField ? await farmService.updateField(editingField.id, payload) : await farmService.addField(payload);
       const updated = res.result?.fields ?? [];
       setFields(updated.map(normaliseField));
-      toast.success('Field added successfully!');
+      toast.success(editingField ? 'Field updated successfully!' : 'Field added successfully!');
       setShowModal(false);
       setForm(EMPTY_FORM);
+      setPhotoFile(null);
+      setEditingField(null);
     } catch (err) {
       toast.error(err.message || 'Failed to add field');
     } finally {
       setSaving(false);
     }
   };
+  const openEditField = (field) => { setEditingField(field); setForm({ fieldName: field.name, fieldArea: field.acres, areaUnit: field.areaUnit, mainCrops: field.crops.join(', '), soilType: field.soil, waterAvailability: field.waterAvailability, plantingDate: String(field.plantingDate).slice(0, 10), currentCropStage: field.currentCropStage }); setShowModal(true); };
 
   const handleDeleteField = async (field) => {
     if (!window.confirm(`Delete ${field.name}?`)) return;
@@ -156,6 +167,11 @@ export default function MyFields() {
       toast.success('Field deleted successfully.');
     } catch (err) { toast.error(err.message || 'Failed to delete field'); }
   };
+  const handleDeleteFarm = async () => {
+    if (!window.confirm(`Delete ${farmData?.farmName || 'this farm'} and all its fields? This cannot be undone.`)) return;
+    try { await farmService.deleteFarm(); toast.success('Farm and all fields deleted.'); setFarmData(null); setFields([]); } catch (err) { toast.error(err.message || 'Failed to delete farm'); }
+  };
+  const handleEditFarm = async () => { const farmName = window.prompt('Farm name', farmData?.farmName || ''); if (!farmName?.trim()) return; try { const response = await farmService.updateFarm({ farmName: farmName.trim() }); setFarmData(response.result); toast.success('Farm updated successfully.'); } catch (err) { toast.error(err.message || 'Failed to update farm'); } };
 
   /* ─── Render ────────────────────────────────────────────────────────────── */
   if (loading) {
@@ -199,10 +215,13 @@ export default function MyFields() {
             <Plus size={17} strokeWidth={2.4} />
             Add Field
           </button>
+          {farmData && <button type="button" className="ag-btn ag-btn--ghost mf__deletefarm" onClick={handleDeleteFarm}>Delete Farm</button>}
         </div>
       </header>
 
       {/* ── Filter bar ─────────────────────────────────────────────────── */}
+      <section className="mf__farm ag-card"><div className="mf__farmicon"><MapPin size={21} /></div><div className="mf__farmcopy"><p className="mf__farmlabel">Your farmland</p><h2>{farmData?.farmName || 'My Farm'}</h2><p>{fields.length} field{fields.length === 1 ? '' : 's'} registered · {totalAcres} total {fields[0]?.areaUnit || 'hectares'}</p></div><div className="mf__farmfields">{fields.slice(0, 4).map((field, index) => <span key={field.id}><b>{index + 1}</b>{field.name}</span>)}{fields.length > 4 && <span>+{fields.length - 4} more</span>}</div><button type="button" className="ag-btn ag-btn--white" onClick={handleEditFarm}>Edit Farm</button></section>
+
       <section className="mf__bar ag-card">
         <label className="ag-search mf__search">
           <Search size={17} strokeWidth={2} />
@@ -235,23 +254,22 @@ export default function MyFields() {
           <article key={field.id} className="fcd ag-card">
             {/* hero banner */}
             <figure className="fcd__figure fcd__figure--plain">
-              <div className="fcd__banner">
+              {field.photoUrl ? <img className="fcd__photo" src={field.photoUrl} alt={`${field.name} field`} /> : <div className="fcd__banner">
                 <Sprout size={36} strokeWidth={1.4} />
-              </div>
+              </div>}
               <span className={`fcd__status fcd__status--${field.status.tone}`}>
                 <i aria-hidden="true" />
                 {field.status.label}
               </span>
-              <span className="fcd__acres">
-                <strong>{field.acres}</strong> {field.areaUnit}
-              </span>
             </figure>
+
+            <div className="fcd__acres"><strong>{field.acres}</strong> {field.areaUnit}</div>
 
             <div className="fcd__body">
               <header className="fcd__head">
                 <h2 className="fcd__name">{field.name}</h2>
                 <div className="fcd__tools">
-                  <button type="button" aria-label={`Edit ${field.name}`}>
+                  <button type="button" aria-label={`Edit ${field.name}`} onClick={() => openEditField(field)}>
                     <Pencil size={15} strokeWidth={1.9} />
                   </button>
                   <button
@@ -327,10 +345,10 @@ export default function MyFields() {
       {showModal && (
         <div className="mf__modal-backdrop" onClick={() => setShowModal(false)}>
           <div className="mf__modal" onClick={(e) => e.stopPropagation()}>
-            <h2 className="mf__modal-title">Add a New Field</h2>
+            <h2 className="mf__modal-title">{editingField ? 'Edit Field' : 'Add a New Field'}</h2>
 
             <form className="mf__modal-form" onSubmit={handleAddField}>
-              <div className="mf__modal-grid">
+              <label className="mf__field mf__field--full">Field photo (optional)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setPhotoFile(e.target.files?.[0] || null)} /></label><div className="mf__modal-grid">
                 <label className="mf__field">
                   <span>Field Name *</span>
                   <input

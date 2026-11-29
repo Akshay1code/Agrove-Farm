@@ -1,0 +1,4 @@
+const mongoose = require('mongoose');
+const auditLogSchema = new mongoose.Schema({ timestamp: { type: Date, default: Date.now, index: true }, actorId: { type: mongoose.Schema.Types.ObjectId, ref: 'Users', default: null, index: true }, actorRole: String, actorUsername: String, sessionId: String, action: { type: String, required: true, index: true }, resourceType: String, resourceId: String, changes: mongoose.Schema.Types.Mixed, outcome: { type: String, enum: ['success', 'denied', 'failed'], required: true }, reason: String, ip: String, userAgent: String, requestId: String }, { versionKey: false });
+auditLogSchema.index({ resourceType: 1, resourceId: 1 }); auditLogSchema.index({ timestamp: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 365 });
+module.exports = mongoose.model('AuditLog', auditLogSchema);

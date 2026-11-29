@@ -7,7 +7,6 @@ export default function AuthGuard({ roles = [] }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [state, setState] = useState({ loading: true, profile: null, error: null });
-
   useEffect(() => {
     let active = true;
     const restoreSession = tokenStore.get()
@@ -18,9 +17,8 @@ export default function AuthGuard({ roles = [] }) {
       .then((profile) => active && setState({ loading: false, profile, error: null }))
       .catch((error) => {
         if (!active) return;
-        if (error.status) {
-          navigate(`/${errorPageForStatus(error.status)}`, { replace: true });
-        }
+        if (error.status === 401) navigate('/auth', { replace: true });
+        else if (error.status) navigate(`/${errorPageForStatus(error.status)}`, { replace: true });
         setState({ loading: false, profile: null, error });
       });
 

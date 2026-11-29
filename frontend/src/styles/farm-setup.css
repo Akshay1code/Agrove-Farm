@@ -1,0 +1,11 @@
+.farm-setup { min-height: 70vh; display: grid; place-items: center; }
+.farm-setup__card { width: min(720px, 100%); padding: 32px; }
+.farm-setup__icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-md); background: var(--green-50); color: var(--green-800); margin-bottom: 18px; }
+.farm-setup h1 { margin-top: 8px; color: var(--green-900); font-size: 30px; }
+.farm-setup form { margin-top: 26px; }
+.farm-setup label { display: flex; flex-direction: column; gap: 6px; color: var(--ink-700); font-size: 12px; font-weight: 700; }
+.farm-setup input, .farm-setup select { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-muted); font: inherit; font-weight: 400; }
+.farm-setup__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.farm-setup form > .ag-btn { margin-top: 20px; }
+.farm-setup__actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+@media (max-width: 640px) { .farm-setup__card { padding: 24px; } .farm-setup__grid { grid-template-columns: 1fr; } }

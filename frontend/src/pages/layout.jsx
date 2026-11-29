@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   Bell,
   Leaf,
@@ -30,7 +30,7 @@ const FARM_OPS = [
 ];
 
 const MANAGEMENT = [
-  { to: '/add-field', label: 'Add Field', Icon: MapPinPlus },
+  { to: '/fields', label: 'Add Field', Icon: MapPinPlus },
   { to: '/log-activity', label: 'Log Activity', Icon: ClipboardPen },
 ];
 
@@ -63,9 +63,15 @@ export default function Layout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const userMenuRef = useRef(null);
   const navigate = useNavigate();
+  const location = useLocation();
+  const isAdminArea = location.pathname.startsWith('/admin');
   const [profile, setProfile] = useState(null);
 
   useEffect(() => {
+    if (import.meta.env.DEV && sessionStorage.getItem('ag_demo_admin') === 'true') {
+      setProfile({ name: 'Demo Administrator', email: 'demo_admin', role: 'admin' });
+      return undefined;
+    }
     authService.profile().then(setProfile).catch(() => navigate('/auth'));
   }, [navigate]);
 
@@ -149,18 +155,19 @@ export default function Layout({ children }) {
         </div>
 
         <nav className="sb__nav">
-          <NavSection
-            title="Farm Operations"
-            items={FARM_OPS}
-            onNav={closeSidebar}
-          />
-
-          <NavSection
-            title="Management"
-            items={MANAGEMENT}
-            onNav={closeSidebar}
-          />
-          {profile?.role === 'admin' && <NavSection title="Administration" items={[{ to: '/admin/advisory', label: 'Advisory Content', Icon: Settings }]} onNav={closeSidebar} />}
+          {isAdminArea ? (
+            <NavSection
+              title="Administration"
+              items={[{ to: '/admin/advisory', label: 'Advisory Content', Icon: Settings }, { to: '/admin/audit-logs', label: 'Audit Logs', Icon: ClipboardPen }]}
+              onNav={closeSidebar}
+            />
+          ) : (
+            <>
+              <NavSection title="Farm Operations" items={FARM_OPS} onNav={closeSidebar} />
+              <NavSection title="Management" items={MANAGEMENT} onNav={closeSidebar} />
+              {profile?.role === 'admin' && <NavSection title="Administration" items={[{ to: '/admin/advisory', label: 'Advisory Content', Icon: Settings }]} onNav={closeSidebar} />}
+            </>
+          )}
         </nav>
 
         <div className="sb__sync">

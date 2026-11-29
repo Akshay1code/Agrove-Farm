@@ -14,10 +14,11 @@ export function errorPageForStatus(status) {
 
 export async function apiRequest(url, options = {}, canRefresh = true) {
   const { suppressGlobalError = false, ...requestOptions } = options;
+  const isFormData = typeof FormData !== 'undefined' && requestOptions.body instanceof FormData;
   const response = await fetch(url, {
     ...requestOptions,
     headers: {
-      'Content-Type': 'application/json',
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       ...(authState.getToken() ? { Authorization: `Bearer ${authState.getToken()}` } : {}),
       ...(requestOptions.headers || {}),
     },
@@ -30,7 +31,7 @@ export async function apiRequest(url, options = {}, canRefresh = true) {
     data = {};
   }
 
-  if (!response.ok && response.status === 401 && canRefresh && !url.endsWith('/refresh')) {
+  if (!response.ok && response.status === 401 && canRefresh && !url.endsWith('/refresh') && !isFormData) {
     const refreshResponse = await fetch('/farm/auth/refresh', {
       method: 'GET',
       credentials: 'include',

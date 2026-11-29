@@ -12,7 +12,6 @@ import {
   Lock,
   Mail,
   MapPinned,
-  RefreshCcw,
   ShieldCheck,
   Sparkles,
   Sprout,
@@ -60,19 +59,22 @@ export default function Auth() {
     }
     try {
       await authService.login(username, password);
+        const profile = await authService.profile();
+        sessionStorage.removeItem('ag_demo_admin');
       toast.success('Logged in successfully!');
-      navigate('/dashboard');
+        navigate(profile?.role === 'admin' ? '/admin/advisory' : '/dashboard');
     } catch (error) {
       toast.error(error.message || 'Failed to login');
     }
   };
 
-  const handleDemoLogin = () => {
-    setUsername('demo_user');
-    setPassword('demo_password');
-    setTimeout(() => {
-      navigate('/dashboard');
-    }, 600);
+  const handleAdminDemoLogin = () => {
+    const demoUsername = import.meta.env.VITE_DEMO_ADMIN_USERNAME || 'demo_admin';
+    const demoPassword = import.meta.env.VITE_DEMO_ADMIN_PASSWORD || 'demo_password';
+    setUsername(demoUsername);
+    setPassword(demoPassword);
+    sessionStorage.setItem('ag_demo_admin', 'true');
+    navigate('/admin/advisory');
   };
 
   const changeMode = (nextMode) => {
@@ -198,28 +200,12 @@ export default function Auth() {
                 </button>
                 <button
                   type="button"
-                  className="auth__submit"
-                  style={{
-                    marginTop: '0.75rem',
-                    backgroundColor: 'transparent',
-                    color: 'var(--green-600, #16a34a)',
-                    border: '1px solid var(--green-600, #16a34a)',
-                  }}
-                  onClick={handleDemoLogin}
+                  className="auth__submit auth__demo-admin"
+                  onClick={handleAdminDemoLogin}
                 >
-                  Demo Credentials <Sparkles size={16} />
+                  View Admin Dashboard <ShieldCheck size={16} />
                 </button>
               </form>
-
-              <div className="auth__trust">
-                <span>
-                  <ShieldCheck size={13} /> 256-bit encrypted
-                </span>
-
-                <span>
-                  <RefreshCcw size={13} /> Real-time sync
-                </span>
-              </div>
 
               <p className="auth__switch-line">
                 New to Agrove?{' '}

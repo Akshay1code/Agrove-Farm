@@ -88,6 +88,12 @@ export default function Dashboard() {
 
   const displayName = profile?.name || profile?.nickname || profile?.username || 'Farmer';
   const cropByArea = analytics?.cropByArea || [];
+  const hasFieldData = Number(analytics?.fieldCount || 0) > 0;
+  const dashboardKpis = [
+    { label: 'Farmland Area', value: analytics?.totalArea ?? '—', unit: analytics?.unit || '—', Icon: Mountain, foot: { text: hasFieldData ? 'Total across your registered fields' : 'Add a field to begin', tone: 'check' } },
+    { label: 'Managed Fields', value: analytics?.fieldCount ?? '—', unit: 'Parcels', Icon: Grid3x3, foot: { text: hasFieldData ? 'Saved in your farm records' : 'No fields registered yet', tone: 'dot' } },
+    { label: 'Active Crops', value: cropByArea.length || '—', unit: 'Varieties', Icon: Sprout, foot: { text: hasFieldData ? 'From your field crop records' : 'Add a field to track crops', tone: 'leaf' } },
+  ];
   const chartColors = ['#0f5a43', '#258d68', '#8a5318', '#42d780', '#6b8e23'];
 
   return (
@@ -120,7 +126,7 @@ export default function Dashboard() {
             <ClipboardPen size={17} strokeWidth={2} />
             + Log Activity
           </NavLink>
-          <NavLink to="/add-field" className="ag-btn ag-btn--ghost">
+          <NavLink to={hasFieldData ? '/fields' : '/setup-farm'} className="ag-btn ag-btn--ghost">
             <MapPinPlus size={17} strokeWidth={2} />
             + Add Field
           </NavLink>
@@ -135,7 +141,7 @@ export default function Dashboard() {
 
       {/* --------------------------------- KPIs ------------------------------- */}
       <section className="db__kpis">
-        {KPIS.map(({ label, value, unit, Icon, foot }) => (
+        {dashboardKpis.map(({ label, value, unit, Icon, foot }) => (
           <article key={label} className="kpi ag-card">
             <header className="kpi__head">
               <p className="kpi__label">{label}</p>
@@ -160,7 +166,8 @@ export default function Dashboard() {
       </section>
 
       {/* ---------------------------- middle two-up --------------------------- */}
-      <section className="db__grid">
+      {!hasFieldData && <section className="db__empty ag-card"><MapPinPlus size={24} /><div><h2>Create your farm and add field regions to start your analytics</h2><p>Your crop distribution, field totals, and farm insights will appear here after you register your first field.</p></div><NavLink to="/setup-farm" className="ag-btn ag-btn--primary">Start farm setup <ArrowRight size={16} /></NavLink></section>}
+      <section className={`db__grid${hasFieldData ? '' : ' db__grid--empty'}`}>
         {/* crop area distribution */}
         <article className="dist ag-card">
           <header className="panel__head">

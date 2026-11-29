@@ -1,0 +1,5 @@
+const AuditLog = require('../models/auditLog.model.js');
+const maskEmail = (value = '') => String(value).replace(/^(.{1,2}).*(@.*)$/, '$1***$2');
+const safeChanges = (changes) => { if (!changes || typeof changes !== 'object') return undefined; const blocked = /password|token|hash|otp|mobile|refresh|jwt/i; return Object.fromEntries(Object.entries(changes).filter(([key]) => !blocked.test(key))); };
+const log = ({ req, action, resourceType, resourceId, changes, outcome = 'success', reason } = {}) => Promise.resolve().then(async () => { const actor = req?.user || {}; await AuditLog.create({ timestamp: new Date(), actorId: actor.id || null, actorRole: actor.role, actorUsername: outcome === 'failed' ? maskEmail(req?.auditUsername || actor.username) : (req?.auditUsername || actor.username), sessionId: actor.session_id, action, resourceType, resourceId: resourceId ? String(resourceId) : undefined, changes: safeChanges(changes), outcome, reason, ip: req?.ip, userAgent: req?.get?.('user-agent'), requestId: req?.requestId }); }).catch((error) => console.error('Audit log failed:', error.message));
+module.exports = { log, maskEmail };

@@ -1,5 +1,6 @@
 let taskService = require('../services/task.service.js')
 let { sendCsv } = require('../utils/exportCsv.util.js')
+const audit = require('../services/audit.service.js')
 
 const TASK_EXPORT_COLUMNS = [
     { header: 'Type', key: 'type' },
@@ -12,6 +13,7 @@ const TASK_EXPORT_COLUMNS = [
 let handleCreateTask = async (req, res, next) => {
     try {
         let task = await taskService.createTaskService(req.body, req.user.id)
+        audit.log({ req, action: 'ACTIVITY_CREATE', resourceType: 'Activity', resourceId: task._id })
         res.status(201).json({
             status: true,
             msg: "Task created successfully",
@@ -54,6 +56,7 @@ let handleGetTaskById = async (req, res, next) => {
 let handleUpdateTask = async (req, res, next) => {
     try {
         let task = await taskService.updateTaskService(req.params.id, req.body, req.user.id)
+        audit.log({ req, action: 'ACTIVITY_UPDATE', resourceType: 'Activity', resourceId: req.params.id, changes: Object.fromEntries(Object.keys(req.body || {}).map((key) => [key, '[changed]'])) })
         res.status(200).json({
             status: true,
             msg: "Task updated successfully",
@@ -68,6 +71,7 @@ let handleUpdateTask = async (req, res, next) => {
 let handleDeleteTask = async (req, res, next) => {
     try {
         await taskService.deleteTaskService(req.params.id, req.user.id)
+        audit.log({ req, action: 'ACTIVITY_DELETE', resourceType: 'Activity', resourceId: req.params.id })
         res.status(200).json({
             status: true,
             msg: "Task deleted successfully"
@@ -95,7 +99,7 @@ let handleSetDashboardLimit = async (req, res, next) => {
 let handleExportTasks = async (req, res, next) => {
     try {
         let tasks = await taskService.getAllTasksForExportService(req.user.id)
-        sendCsv(res, `agrove-activities-${Date.now()}.csv`, TASK_EXPORT_COLUMNS, tasks)
+        sendCsv(res, `agrove-activities-${Date.now()}.csv`, TASK_EXPORT_COLUMNS, tasks); audit.log({ req, action: 'EXPORT_ACTIVITIES_CSV', resourceType: 'Activity', resourceId: req.user.id })
     }
     catch (err) {
         next(err)

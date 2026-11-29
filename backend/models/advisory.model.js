@@ -10,5 +10,5 @@ const advisorySchema = new mongoose.Schema({
   microclimateRisks: [{ riskType: String, title: String, severity: String, expectedWindow: String, temperatureCondition: String, description: String, actions: [{ title: String, tag: String, body: String, iconType: String }] }]
 }, { timestamps: true });
 advisorySchema.index({ cropKey: 1, soilKey: 1 }, { unique: true });
-advisorySchema.pre('validate', function(next) { const names = this.stages.map((stage) => stage.stageName); if (new Set(names).size !== names.length) return next(new Error('Duplicate stage names are not allowed')); next(); });
+advisorySchema.pre('validate', function() { const names = this.stages.map((stage) => stage.stageName); if (new Set(names).size !== names.length) throw new Error('Duplicate stage names are not allowed'); });
 module.exports = mongoose.model('Advisory', advisorySchema);

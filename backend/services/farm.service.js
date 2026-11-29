@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 let Farm = require('../models/farm.model')
 let Task = require('../models/task.model')
+const cloudinary = require('./cloudinary.service.js')
 const AppError = require("../utils/AppError");
 
 let normalizeCrops = (mainCrops) => {
@@ -14,7 +15,7 @@ let normalizeCrops = (mainCrops) => {
 }
 
 let buildFieldPayload = (data) => {
-    let { fieldName, fieldArea, areaUnit, mainCrops, soilType, waterAvailability, plantingDate, currentCropStage } = data || {};
+    let { fieldName, fieldArea, areaUnit, mainCrops, soilType, waterAvailability, plantingDate, currentCropStage, photoUrl } = data || {};
 
     if (!fieldName || fieldArea === undefined || !mainCrops || !soilType || !waterAvailability || !plantingDate || !currentCropStage) {
         throw new AppError("fieldName, fieldArea, mainCrops, soilType, waterAvailability, plantingDate and currentCropStage are all required", 400);
@@ -28,7 +29,9 @@ let buildFieldPayload = (data) => {
         soilType,
         waterAvailability,
         plantingDate,
-        currentCropStage
+        currentCropStage,
+        photoUrl,
+        photoPublicId: data.photoPublicId
     };
 }
 
@@ -55,6 +58,8 @@ let setupFarmService = async (data, userId) => {
         user: userId,
         farm_id: crypto.randomUUID(),
         farmName: data.farmName,
+        photoUrl: data.photoUrl,
+        photoPublicId: data.photoPublicId,
         fields: fieldPayloads
     });
 
@@ -107,11 +112,32 @@ let updateFieldService = async (fieldId, data, userId) => {
 
 let deleteFieldService = async (fieldId, userId) => {
     let farm = await Farm.findOne({ user: userId });
-    if (!farm?.fields.id(fieldId)) throw new AppError('Field not found', 404);
+    const field = farm?.fields.id(fieldId);
+    if (!field) throw new AppError('Field not found', 404);
+    const photoPublicId = field.photoPublicId;
     farm.fields.pull(fieldId);
     await farm.save();
     await Task.deleteMany({ user: userId, field: fieldId });
+    if (photoPublicId) await cloudinary.deleteImage(photoPublicId).catch(() => {});
     return farm;
 }
 
-module.exports = { setupFarmService, getFarmService, addFieldService, updateFieldService, deleteFieldService }
+let deleteFarmService = async (userId) => {
+    const farm = await Farm.findOne({ user: userId });
+    if (!farm) throw new AppError('Farm not found', 404);
+    const imageIds = [farm.photoPublicId, ...farm.fields.map((field) => field.photoPublicId)].filter(Boolean);
+    await Farm.deleteOne({ _id: farm._id });
+    await Task.deleteMany({ user: userId });
+    await Promise.all(imageIds.map((publicId) => cloudinary.deleteImage(publicId).catch(() => {})));
+    return farm;
+}
+let updateFarmService = async (data, userId) => {
+    const farm = await Farm.findOne({ user: userId });
+    if (!farm) throw new AppError('Farm not found', 404);
+    if (data.farmName !== undefined) farm.farmName = String(data.farmName).trim();
+    if (data.photoUrl !== undefined) farm.photoUrl = data.photoUrl;
+    await farm.save();
+    return farm;
+}
+
+module.exports = { setupFarmService, getFarmService, addFieldService, updateFieldService, deleteFieldService, deleteFarmService, updateFarmService }
