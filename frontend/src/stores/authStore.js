@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
-const initialToken = sessionStorage.getItem('ag_token');
+const storage = typeof sessionStorage === 'undefined' ? null : sessionStorage;
+const initialToken = storage?.getItem('ag_token') || null;
 
 export const useAuthStore = create((set) => ({
   accessToken: initialToken,
@@ -12,10 +13,10 @@ export const authState = {
   getToken: () => useAuthStore.getState().accessToken,
   setToken: (accessToken) => {
     useAuthStore.getState().setAccessToken(accessToken);
-    sessionStorage.setItem('ag_token', accessToken);
+    storage?.setItem('ag_token', accessToken);
   },
   clearToken: () => {
     useAuthStore.getState().clearAccessToken();
-    sessionStorage.removeItem('ag_token');
+    storage?.removeItem('ag_token');
   },
 };

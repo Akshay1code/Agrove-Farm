@@ -25,9 +25,9 @@ const NAV = [
 ];
 
 const HERO_STATS = [
-  { value: '2.4M+', label: 'Monitored Hectares' },
-  { value: '31%', label: 'Avg. Irrigation Savings' },
-  { value: '99.9%', label: 'Offline Sync Uptime' },
+  { value: '1', label: 'Workspace for your farm' },
+  { value: '7 days', label: 'Weather forecast horizon' },
+  { value: 'Live', label: 'Field and activity records' },
 ];
 
 const FEATURES = [
@@ -174,7 +174,7 @@ export default function Landing() {
                 </span>
 
                 <span className="mock__chip mock__chip--tr">
-                  Crop Health: Optimal
+                  Crop records: Organized
                 </span>
 
                 <figcaption className="mock__caption">
@@ -186,12 +186,12 @@ export default function Landing() {
               <div className="mock__metrics">
                 <div className="mock__metric">
                   <span className="mock__metrichead">
-                    Soil Moisture
+                    Field Records
                     <Droplet size={13} strokeWidth={2} />
                   </span>
 
                   <p className="mock__metricval">
-                    34.8% <em>+1.2%</em>
+                    Activities <em>Tracked</em>
                   </p>
 
                   <svg
@@ -212,12 +212,12 @@ export default function Landing() {
 
                 <div className="mock__metric">
                   <span className="mock__metrichead">
-                    Nitrogen Index
+                    Weather Outlook
                     <Leaf size={13} strokeWidth={2} />
                   </span>
 
                   <p className="mock__metricval">
-                    142 <em className="mock__unit">kg/ha</em>
+                    7 <em className="mock__unit">days</em>
                   </p>
 
                   <span className="mock__bar" role="presentation">
@@ -232,11 +232,11 @@ export default function Landing() {
                 </span>
 
                 <p>
-                  AI Insight: Soil moisture is healthy. Continue monitoring
-                  irrigation levels.
+                  Farm insight: Keep field records, weather context and crop
+                  stages together for better day-to-day decisions.
                 </p>
 
-                <span className="mock__aitag">Active</span>
+                  <span className="mock__aitag">Ready</span>
               </div>
             </div>
 
@@ -247,7 +247,7 @@ export default function Landing() {
 
               <span className="iso__text">
                 <strong>AGROVE PLATFORM</strong>
-                <small>Organized. Connected. Data-driven.</small>
+                <small>Organized. Connected. Farm-focused.</small>
               </span>
             </div>
           </div>

@@ -19,6 +19,8 @@ const userSchema = new mongoose.Schema({
     },
     password: String,
     age: Number,
+    profileImageUrl: String,
+    profileImagePublicId: String,
     dashboardTaskLimit: {
         type: Number,
         default: 5

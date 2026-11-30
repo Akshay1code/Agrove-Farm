@@ -56,6 +56,11 @@ const fieldSchema = new mongoose.Schema({
     },
     photoUrl: { type: String, trim: true },
     photoPublicId: { type: String, trim: true }
+    ,location: {
+        name: String, village: String, district: String, state: String, country: String,
+        latitude: { type: Number, min: -90, max: 90 }, longitude: { type: Number, min: -180, max: 180 },
+        geocodeId: Number, timezone: String, confirmedAt: Date
+    }
 }, { timestamps: true });
 
 const farmSchema = new mongoose.Schema({
@@ -67,13 +72,14 @@ const farmSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: "Users",
         required: true,
-        unique: true
+        index: true
     },
     farmName: {
         type: String,
         required: true,
         trim: true
     },
+    location: { type: String, trim: true },
     photoUrl: { type: String, trim: true },
     photoPublicId: { type: String, trim: true },
     fields: [fieldSchema]

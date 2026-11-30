@@ -12,7 +12,7 @@ const TASK_EXPORT_COLUMNS = [
 
 let handleCreateTask = async (req, res, next) => {
     try {
-        let task = await taskService.createTaskService(req.body, req.user.id)
+        let task = await taskService.createTaskService(req.body, req.user.id, req.body.farmId)
         audit.log({ req, action: 'ACTIVITY_CREATE', resourceType: 'Activity', resourceId: task._id })
         res.status(201).json({
             status: true,
@@ -27,7 +27,7 @@ let handleCreateTask = async (req, res, next) => {
 
 let handleGetTasks = async (req, res, next) => {
     try {
-        let { tasks, limitUsed } = await taskService.getTasksService(req.user.id, req.query.limit)
+        let { tasks, limitUsed } = await taskService.getTasksService(req.user.id, req.query.limit, req.query.farmId)
         res.status(200).json({
             status: true,
             limitUsed,
@@ -55,7 +55,7 @@ let handleGetTaskById = async (req, res, next) => {
 
 let handleUpdateTask = async (req, res, next) => {
     try {
-        let task = await taskService.updateTaskService(req.params.id, req.body, req.user.id)
+        let task = await taskService.updateTaskService(req.params.id, req.body, req.user.id, req.body.farmId)
         audit.log({ req, action: 'ACTIVITY_UPDATE', resourceType: 'Activity', resourceId: req.params.id, changes: Object.fromEntries(Object.keys(req.body || {}).map((key) => [key, '[changed]'])) })
         res.status(200).json({
             status: true,

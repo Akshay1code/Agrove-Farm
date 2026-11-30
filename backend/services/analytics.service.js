@@ -3,8 +3,8 @@ const Users = require('../models/users.model');
 const Advisory = require('../models/advisory.model');
 const AuditLog = require('../models/auditLog.model');
 const toHectares = (area, unit) => unit === 'acres' ? area * 0.404686 : area;
-const fetchByCropAreaService = async (userId) => {
-  const farm = await Farm.findOne({ user: userId });
+const fetchByCropAreaService = async (userId, farmId) => {
+  const farm = await Farm.findOne({ user: userId, ...(farmId ? { _id: farmId } : {}) });
   if (!farm) return { farmName: 'My Farm', totalArea: 0, fieldCount: 0, unit: 'hectares', cropByArea: [] };
   const grouped = new Map(); let totalArea = 0;
   const units = new Set(farm.fields.map((field) => field.areaUnit || 'hectares'));

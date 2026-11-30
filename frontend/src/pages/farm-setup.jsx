@@ -6,7 +6,7 @@ import { farmService } from '../services/farmService';
 import { authService } from '../services/authService';
 import '../styles/farm-setup.css';
 
-const initial = { farmName: '', fieldName: '', fieldArea: '', areaUnit: 'hectares', mainCrops: '', soilType: '', waterAvailability: '', plantingDate: '', currentCropStage: 'Land Preparation' };
+const initial = { farmName: '', location: '', fieldName: '', fieldArea: '', areaUnit: 'hectares', mainCrops: '', soilType: '', waterAvailability: '', plantingDate: '', currentCropStage: 'Land Preparation' };
 export default function FarmSetup() {
   const [step, setStep] = useState(1); const [form, setForm] = useState(initial); const [saving, setSaving] = useState(false); const [locating, setLocating] = useState(false); const [photoFile, setPhotoFile] = useState(null); const navigate = useNavigate();
   useEffect(() => { if (!navigator.geolocation) return; setLocating(true); navigator.geolocation.getCurrentPosition(async ({ coords }) => { try { const response = await fetch(`https://geocoding-api.open-meteo.com/v1/reverse?latitude=${coords.latitude}&longitude=${coords.longitude}&count=1&language=en&format=json`); const data = await response.json(); const place = data.results?.[0]; if (place) update('location', [place.name, place.admin1, place.country].filter(Boolean).join(', ')); } catch { /* manual fallback */ } finally { setLocating(false); } }, () => setLocating(false), { timeout: 8000 }); }, []);

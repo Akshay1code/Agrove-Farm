@@ -198,13 +198,6 @@ export default function Auth() {
                 <button type="submit" className="auth__submit">
                   Log in to Advisory <ArrowRight size={16} />
                 </button>
-                <button
-                  type="button"
-                  className="auth__submit auth__demo-admin"
-                  onClick={handleAdminDemoLogin}
-                >
-                  View Admin Dashboard <ShieldCheck size={16} />
-                </button>
               </form>
 
               <p className="auth__switch-line">

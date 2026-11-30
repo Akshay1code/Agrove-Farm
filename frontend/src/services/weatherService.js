@@ -1,9 +1,18 @@
 import { Cloud, CloudRain, CloudSnow, CloudSun, Cloudy, Droplets, Sun, Thermometer, Zap } from 'lucide-react';
+import { apiRequest } from './apiClient.js';
 
 const GEO_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 const CACHE_MS = 30 * 60 * 1000;
 const isUsableWeather = (data) => Boolean(data?.current && Array.isArray(data.daily));
+export async function fetchFieldWeather(fieldId) {
+  const data = await apiRequest(`/farm/weather/field/${fieldId}`, { method: 'GET', credentials: 'include', suppressGlobalError: true });
+  return data.result;
+}
+export async function fetchFarmWeatherAdvisories(farmId) {
+  const data = await apiRequest(`/farm/weather/farm/${farmId}/advisories`, { method: 'GET', credentials: 'include', suppressGlobalError: true });
+  return data.result;
+}
 
 export function describeWeatherCode(code) {
   if (code === 0) return { label: 'Clear sky', icon: Sun };

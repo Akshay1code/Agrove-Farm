@@ -6,6 +6,16 @@ const connectDB = async () => {
             dbName: "agrove-farm"
         });
 
+        // Older deployments created a unique user index when one farm per user
+        // was allowed. Remove that obsolete index so users can own multiple farms.
+        const farmCollection = mongoose.connection.db.collection('farms');
+        const farmIndexes = await farmCollection.indexes();
+        const legacyUserIndex = farmIndexes.find((index) => index.name === 'user_1' && index.unique);
+        if (legacyUserIndex) {
+            await farmCollection.dropIndex('user_1');
+            console.log('Removed legacy unique farm user index');
+        }
+
         console.log("MongoDB connected");
     } catch (error) {
         console.log("MongoDB connection failed:", error.message);

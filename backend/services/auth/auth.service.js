@@ -1,6 +1,6 @@
 let Users = require('../../models/users.model.js')
 let OTP = require('../../models/otp.model.js')
-let sendOTPEmail = require('./email.service.js')
+let { sendOTPEmail, sendUsernameEmail } = require('./email.service.js')
 let bcrypt = require('bcrypt')
 let jwt = require('./jwt.service.js')
 let crypto = require('crypto')
@@ -14,6 +14,7 @@ let signupService = async (data)=>{
         const username = `${nickname}_${crypto.randomInt(1000, 10000)}`;
         const users = new Users({ name, nickname, location, mobileNo, email, age, username, password: bcrypt.hashSync(password,10) });
         await users.save()
+        await sendUsernameEmail({ name, email, username })
         return {status :true, username}
     }
     catch(err){
@@ -45,10 +46,10 @@ let loginService = async (req)=>{
 }
 
 let updateService = async (data,id)=>{
-    const allowed = ['name', 'nickname', 'location', 'mobileNo', 'email', 'age'];
+    const allowed = ['name', 'nickname', 'location', 'mobileNo', 'email', 'age', 'username', 'profileImageUrl', 'profileImagePublicId'];
     const update = Object.fromEntries(allowed.filter((key) => data[key] !== undefined).map((key) => [key, data[key]]));
-    if (data.password) update.password = bcrypt.hashSync(data.password, 10);
-    await Users.updateOne({_id:id},{$set:update})
+    if (data.password) { if (String(data.password).length < 8) throw new AppError('Password must be at least 8 characters', 400); update.password = bcrypt.hashSync(data.password, 10); }
+    try { await Users.updateOne({_id:id},{$set:update}) } catch (error) { if (error.code === 11000) throw new AppError('Username or email is already in use', 409); throw error; }
     return
 }
 

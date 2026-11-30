@@ -24,6 +24,7 @@ let handleLogin = async (req,res,next)=>{
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
             sameSite: "strict",
+            maxAge: 7 * 24 * 60 * 60 * 1000,
         });
 
         res.status(200).json({
@@ -40,10 +41,12 @@ let handleLogin = async (req,res,next)=>{
 let handleUpdate = async (req,res,next)=>{
     try{
         await authService.updateService(req.body,req.user.id)
+        const profile = await authService.profileService(req.user.id)
         auditService.log({ req, action: req.user.role === 'admin' ? 'ADMIN_PROFILE_UPDATE' : 'PROFILE_UPDATE', resourceType: 'User', resourceId: req.user.id, changes: Object.fromEntries(Object.keys(req.body || {}).map((key) => [key, '[changed]'])) })
         res.status(200).json({
             status:true,
-            msg:"Profile Updated Successfully"
+            msg:"Profile Updated Successfully",
+            result: profile
         })
     }
     catch(err){

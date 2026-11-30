@@ -2,6 +2,7 @@ const Task = require('../models/task.model');
 const Farm = require('../models/farm.model');
 const Users = require('../models/users.model');
 const AppError = require('../utils/AppError');
+const FARM_STAGES = Farm.CROP_STAGES;
 
 const getOwnedField = async (fieldId, userId) => {
   const farm = await Farm.findOne({ user: userId });
@@ -9,35 +10,59 @@ const getOwnedField = async (fieldId, userId) => {
   if (!field) throw new AppError('Field not found', 404);
   return field;
 };
+const getOwnedFarm = async (farmId, userId) => {
+  const farm = await Farm.findOne({ user: userId, ...(farmId ? { _id: farmId } : {}) });
+  if (!farm) throw new AppError('Selected farm not found', 404);
+  return farm;
+};
 
 const validateActivity = (data) => {
   const { type, field, date } = data || {};
   if (!type || !field || !date) throw new AppError('type, field and date are required', 400);
   if (!Task.ACTIVITY_TYPES.includes(type)) throw new AppError('Invalid activity type', 400);
+  if (data.farmStage && !FARM_STAGES.includes(data.farmStage)) throw new AppError('Invalid farm stage', 400);
 };
-const withFieldDetails = async (tasks, userId) => {
-  const farm = await Farm.findOne({ user: userId });
+const advanceFieldStage = (field, stage) => { if (!stage) return; const next = FARM_STAGES.indexOf(stage); const current = FARM_STAGES.indexOf(field.currentCropStage); if (next > current) field.currentCropStage = stage; };
+const normalizeExpenses = (expenses) => {
+  if (expenses === undefined) return undefined;
+  if (!Array.isArray(expenses)) throw new AppError('expenses must be an array', 400);
+  return expenses.map((expense) => {
+    const amount = Number(expense.amount);
+    if (!expense.category || !Number.isFinite(amount) || amount < 0) throw new AppError('Each expense needs a category and a non-negative amount', 400);
+    return { category: String(expense.category).trim(), description: String(expense.description || '').trim(), amount, quantity: expense.quantity === '' || expense.quantity === undefined ? undefined : Number(expense.quantity), unit: String(expense.unit || '').trim() };
+  });
+};
+const activityData = (data) => {
+  const expenses = normalizeExpenses(data.expenses);
+  return { details: data.details || {}, expenses, totalExpense: expenses ? expenses.reduce((sum, item) => sum + item.amount, 0) : undefined };
+};
+const withFieldDetails = async (tasks, userId, farmId) => {
+  const farm = await Farm.findOne({ user: userId, ...(farmId ? { _id: farmId } : {}) });
   const fields = new Map((farm?.fields || []).map((field) => [String(field._id), field]));
   return tasks.map((task) => { const item = task.toObject ? task.toObject() : task; return { ...item, field: fields.get(String(item.field)) || item.field }; });
 };
 
-const createTaskService = async (data, userId) => {
+const createTaskService = async (data, userId, farmId) => {
   validateActivity(data);
-  await getOwnedField(data.field, userId);
-  const task = new Task({ user: userId, type: data.type, field: data.field, date: data.date, notes: data.notes || '', yieldKg: data.yieldKg });
-  try { return await task.save(); } catch (err) { throw new AppError(err.name === 'ValidationError' ? err.message : 'Unable to create activity', 400); }
+  const farm = await getOwnedFarm(farmId || data.farm, userId);
+  if (!farm.fields.id(data.field)) throw new AppError('Field not found in the selected farm', 404);
+  const field = farm.fields.id(data.field); advanceFieldStage(field, data.farmStage);
+  const structured = activityData(data);
+  const task = new Task({ user: userId, farm: farm._id, type: data.type, field: data.field, date: data.date, notes: data.notes || '', yieldKg: data.yieldKg, farmStage: data.farmStage, wateringMethod: data.wateringMethod, waterQuantity: data.waterQuantity, duration: data.duration, resourcesUsed: data.resourcesUsed, expense: data.expense, imageUrl: data.imageUrl, imagePublicId: data.imagePublicId, ...structured });
+  try { await farm.save(); return await task.save(); } catch (err) { throw new AppError(err.name === 'ValidationError' ? err.message : 'Unable to create activity', 400); }
 };
 
-const getTasksService = async (userId, queryLimit) => {
+const getTasksService = async (userId, queryLimit, farmId) => {
   let limit;
   if (queryLimit !== undefined) {
     limit = parseInt(queryLimit, 10);
     if (!Number.isInteger(limit) || limit <= 0) throw new AppError('limit must be a positive number', 400);
   }
-  const query = Task.find({ user: userId }).sort({ date: -1 }).populate('field', 'fieldName mainCrops');
+  const farm = await getOwnedFarm(farmId, userId);
+  const query = Task.find({ user: userId, farm: farm._id }).sort({ date: -1 }).populate('field', 'fieldName mainCrops');
   if (limit) query.limit(limit);
   const tasks = await query;
-  return { tasks: await withFieldDetails(tasks, userId), limitUsed: limit || tasks.length };
+  return { tasks: await withFieldDetails(tasks, userId, farm._id), limitUsed: limit || tasks.length };
 };
 
 const getTaskByIdService = async (taskId, userId) => {
@@ -47,11 +72,15 @@ const getTaskByIdService = async (taskId, userId) => {
   return withDetails;
 };
 
-const updateTaskService = async (taskId, data, userId) => {
-  const task = await Task.findOne({ _id: taskId, user: userId });
+const updateTaskService = async (taskId, data, userId, farmId) => {
+  const task = await Task.findOne({ _id: taskId, user: userId, farm: farmId });
   if (!task) throw new AppError('Activity not found', 404);
-  if (data.field) await getOwnedField(data.field, userId);
-  ['type', 'field', 'date', 'notes', 'yieldKg'].forEach((key) => { if (data[key] !== undefined) task[key] = data[key]; });
+  if (data.field) { const farm = await getOwnedFarm(farmId, userId); if (!farm.fields.id(data.field)) throw new AppError('Field not found in the selected farm', 404); }
+  const updateFarm = await getOwnedFarm(farmId, userId); const updateField = updateFarm.fields.id(data.field || task.field); advanceFieldStage(updateField, data.farmStage); await updateFarm.save();
+  ['type', 'field', 'date', 'notes', 'yieldKg', 'farmStage', 'wateringMethod', 'waterQuantity', 'duration', 'resourcesUsed', 'expense', 'imageUrl', 'imagePublicId'].forEach((key) => { if (data[key] !== undefined) task[key] = data[key]; });
+  const structured = activityData(data);
+  if (structured.details !== undefined) task.details = structured.details;
+  if (structured.expenses !== undefined) { task.expenses = structured.expenses; task.totalExpense = structured.totalExpense; }
   validateActivity(task);
   try { return await task.save(); } catch (err) { throw new AppError(err.name === 'ValidationError' ? err.message : 'Unable to update activity', 400); }
 };

@@ -11,6 +11,7 @@ import ForgotUsername from './pages/forgot-username';
 import AdminAdvisory from './pages/admin-advisory';
 import AdminAuditLogs from './pages/admin-audit-logs';
 import FarmSetup from './pages/farm-setup';
+import About from './pages/about';
 import ErrorPages from './components/ErrorPages';
 import AuthGuard from './components/AuthGuard';
 import LandingGate from './components/LandingGate';
@@ -37,7 +38,12 @@ function ApiErrorRedirector() {
 
 function SessionBootstrap() {
   useEffect(() => {
-    if (!tokenStore.get()) authService.refresh().catch(() => tokenStore.clear());
+    const renew = () => authService.refresh().catch(() => tokenStore.clear());
+    renew();
+    const interval = window.setInterval(renew, 10 * 60 * 1000);
+    const onVisible = () => { if (document.visibilityState === 'visible') renew(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { window.clearInterval(interval); document.removeEventListener('visibilitychange', onVisible); };
   }, []);
   return null;
 }
@@ -62,6 +68,7 @@ export default function App() {
         {/* Authentication */}
         <Route path="/auth" element={<Auth />} />
         <Route path="/forgot-username" element={<ForgotUsername />} />
+        <Route path="/about" element={<About />} />
 
         {/* Dashboard and related pages */}
         <Route
@@ -71,6 +78,7 @@ export default function App() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/fields" element={<MyFields />} />
             <Route path="/activities" element={<Records />} />
+            <Route path="/log-activity" element={<Records />} />
             <Route path="/advisory" element={<Advisory />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/setup-farm" element={<FarmSetup />} />

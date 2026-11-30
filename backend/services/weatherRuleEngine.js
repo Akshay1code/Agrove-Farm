@@ -1,0 +1,6 @@
+const rules = require('../data/weatherRules.json');
+const get = (object, path) => path.split('.').reduce((value, key) => value == null ? undefined : value[key], object);
+const compare = (actual, operator, expected, second) => { if (typeof actual !== 'number' || Number.isNaN(actual)) return false; if (operator === 'greaterThan') return actual > expected; if (operator === 'greaterThanOrEqual') return actual >= expected; if (operator === 'lessThan') return actual < expected; if (operator === 'lessThanOrEqual') return actual <= expected; if (operator === 'equals') return actual === expected; if (operator === 'between') return actual >= expected && actual <= second; return false; };
+const cropMatch = (rule, field) => { const crop = String(field?.mainCrops?.[0] || '').toLowerCase(); return !(rule.crops?.length) || rule.crops.includes('all') || rule.crops.some((item) => item.toLowerCase() === crop); };
+const evaluate = (weather, field) => rules.filter((rule) => cropMatch(rule, field) && rule.conditions.every((condition) => compare(get(weather, condition.path), condition.operator, condition.value, condition.to))).sort((a, b) => (b.priority || 0) - (a.priority || 0));
+module.exports = { evaluate };

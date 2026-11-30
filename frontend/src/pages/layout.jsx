@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
-  Bell,
   Leaf,
   CalendarCheck,
   CircleUserRound,
@@ -10,10 +9,11 @@ import {
   HelpCircle,
   LayoutGrid,
   LogOut,
-  MapPinPlus,
   Menu,
   Search,
   Settings,
+  Moon,
+  Sun,
   SunSnow,
   Tractor,
   User,
@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import '../styles/layout.css';
 import { authService } from '../services/authService';
+import QuickActions from '../components/dashboard/QuickActions';
 
 const FARM_OPS = [
   { to: '/dashboard', label: 'Dashboard', Icon: LayoutGrid },
@@ -29,10 +30,6 @@ const FARM_OPS = [
   { to: '/advisory', label: 'Advisory', Icon: HelpCircle },
 ];
 
-const MANAGEMENT = [
-  { to: '/fields', label: 'Add Field', Icon: MapPinPlus },
-  { to: '/log-activity', label: 'Log Activity', Icon: ClipboardPen },
-];
 
 function NavSection({ title, items, onNav }) {
   return (
@@ -66,6 +63,10 @@ export default function Layout({ children }) {
   const location = useLocation();
   const isAdminArea = location.pathname.startsWith('/admin');
   const [profile, setProfile] = useState(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => { try { return localStorage.getItem('agrove.theme') === 'dark'; } catch { return false; } });
+
+  useEffect(() => { document.documentElement.dataset.theme = darkMode ? 'dark' : 'light'; try { localStorage.setItem('agrove.theme', darkMode ? 'dark' : 'light'); } catch { /* storage is optional */ } }, [darkMode]);
 
   useEffect(() => {
     if (import.meta.env.DEV && sessionStorage.getItem('ag_demo_admin') === 'true') {
@@ -113,7 +114,7 @@ export default function Layout({ children }) {
 
   const handleSettingsClick = () => {
     setMenuOpen(false);
-    navigate('/advisory');
+    setSettingsOpen(true);
   };
 
   const handleSignOut = async () => {
@@ -164,7 +165,6 @@ export default function Layout({ children }) {
           ) : (
             <>
               <NavSection title="Farm Operations" items={FARM_OPS} onNav={closeSidebar} />
-              <NavSection title="Management" items={MANAGEMENT} onNav={closeSidebar} />
               {profile?.role === 'admin' && <NavSection title="Administration" items={[{ to: '/admin/advisory', label: 'Advisory Content', Icon: Settings }]} onNav={closeSidebar} />}
             </>
           )}
@@ -212,15 +212,6 @@ export default function Layout({ children }) {
               </span>
             </div>
 
-            <button
-              className="tb__bell"
-              type="button"
-              aria-label="Notifications"
-            >
-              <Bell size={19} strokeWidth={1.9} />
-              <i className="tb__badge" aria-hidden="true" />
-            </button>
-
             {/* User Profile Trigger & Dropdown */}
             <div className="tb__user-wrapper" ref={userMenuRef}>
               <button
@@ -234,7 +225,7 @@ export default function Layout({ children }) {
                 id="user-account-button"
               >
                 <span className="tb__avatar">
-                  <CircleUserRound size={22} strokeWidth={1.8} />
+                  {profile?.profileImageUrl ? <img src={profile.profileImageUrl} alt="Profile" /> : <CircleUserRound size={22} strokeWidth={1.8} />}
                 </span>
 
                 <span className="tb__usertext">
@@ -262,9 +253,6 @@ export default function Layout({ children }) {
                     </strong>
                     <span className="tb__dropdown-email">
                       {profile?.email || 'Profile email unavailable'}
-                    </span>
-                    <span className="tb__dropdown-badge">
-                      Head Agronomist • Sector 4B
                     </span>
                   </div>
 
@@ -309,7 +297,9 @@ export default function Layout({ children }) {
           </div>
         </header>
 
-        <main className="canvas">{children}</main>
+      <main className="canvas">{children}</main>
+      {location.pathname !== '/profile' && <QuickActions />}
+      {settingsOpen && <div className="settings-modal-backdrop" role="presentation" onClick={() => setSettingsOpen(false)}><section className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(event) => event.stopPropagation()}><div className="settings-modal__head"><div><p className="ag-eyebrow">Application preferences</p><h2 id="settings-title">Account Settings</h2></div><button type="button" className="settings-modal__close" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={18} /></button></div><div className="settings-row"><div><strong>Appearance</strong><p>Choose how Agrove looks on this device.</p></div><button type="button" className={`theme-toggle ${darkMode ? 'is-dark' : ''}`} onClick={() => setDarkMode((value) => !value)} aria-pressed={darkMode}><span>{darkMode ? <Moon size={15} /> : <Sun size={15} />}</span>{darkMode ? 'Dark mode' : 'Light mode'}</button></div></section></div>}
       </div>
     </div>
   );

@@ -1,7 +1,8 @@
 import { apiRequest } from './apiClient';
+import { getSelectedFarmId } from './farmContext';
 
 export const advisoryService = {
-  forMyFields: () => apiRequest('/farm/advisory/for-my-fields', { method: 'GET', credentials: 'include', suppressGlobalError: true }),
+  forMyFields: () => { const farmId = getSelectedFarmId(); return apiRequest(`/farm/advisory/for-my-fields${farmId ? `?farmId=${encodeURIComponent(farmId)}` : ''}`, { method: 'GET', credentials: 'include', suppressGlobalError: true }); },
   getAdvisory: async (crop, soil, stage) => {
     const params = new URLSearchParams();
     if (crop) params.append('crop', crop);

@@ -5,13 +5,16 @@ import {
   ClipboardPen,
   Grid3x3,
   Leaf,
-  Map,
   MapPin,
   MapPinPlus,
   Mountain,
   Power,
   Radio,
   Sprout,
+  Sunrise,
+  SunMedium,
+  Sunset,
+  MoonStar,
   Waves,
   Wheat,
 } from 'lucide-react';
@@ -21,6 +24,9 @@ import { farmService } from '../services/farmService';
 import { analyticsService } from '../services/analyticsService';
 import { taskService } from '../services/taskService';
 import WeatherCard from '../components/WeatherCard';
+import { getSelectedFarmId, setSelectedFarmId } from '../services/farmContext';
+import FarmTabs from '../components/dashboard/FarmTabs';
+import { useFarmStore } from '../stores/farmStore';
 
 const KPIS = [
   {
@@ -70,23 +76,46 @@ const ACTIVITIES = [
   },
 ];
 
+const getGreeting = (hour) => hour < 5 ? { text: 'A quiet night on the farm', Icon: MoonStar, note: 'Everything is ready for tomorrow.' } : hour < 12 ? { text: 'Good morning', Icon: Sunrise, note: 'A fresh start for the farm.' } : hour < 17 ? { text: 'Good afternoon', Icon: SunMedium, note: 'A steady day for thoughtful field work.' } : hour < 21 ? { text: 'Good evening', Icon: Sunset, note: 'Here is how the farm is winding down.' } : { text: 'Good night', Icon: MoonStar, note: 'The fields can rest while you do too.' };
+
 export default function Dashboard() {
   const [profile, setProfile] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [activities, setActivities] = useState([]);
   const [hoveredCrop, setHoveredCrop] = useState(null);
   const [weatherCurrent, setWeatherCurrent] = useState(null);
+  const [farms, setFarms] = useState([]);
+  const [now, setNow] = useState(() => new Date());
+  const selectedFarmId = useFarmStore((state) => state.selectedFarmId);
+  const setSelectedFarmIdState = useFarmStore((state) => state.setSelectedFarmId);
 
   useEffect(() => {
     authService.profile().then(setProfile).catch(() => {});
-    taskService.getTasks().then((data) => setActivities((data.result || []).map((item) => ({ ...item, title: item.type, description: item.notes, status: 'Recorded', createdAt: item.date })))).catch(() => setActivities([]));
-    farmService.getFarm({ suppressGlobalError: true })
-      .then(() => analyticsService.cropByArea())
-      .then((data) => data?.payload && setAnalytics(data.payload))
+    farmService.listFarms()
+      .then((data) => {
+        const available = Array.isArray(data) ? data : (data.farms || data.result || []);
+        setFarms(available);
+        const saved = available.some((farm) => farm._id === selectedFarmId) ? selectedFarmId : available[0]?._id || '';
+        setSelectedFarmIdState(saved);
+        setSelectedFarmId(saved);
+        return saved;
+      })
+      .then((farmId) => Promise.all([analyticsService.cropByArea(farmId), taskService.getTasks()]))
+      .then(([analyticsData, taskData]) => { if (analyticsData?.payload) setAnalytics(analyticsData.payload); setActivities((taskData.result || []).map((item) => ({ ...item, title: item.type, description: item.notes, status: 'Recorded', createdAt: item.date }))); })
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (!selectedFarmId || !farms.length) return;
+    setSelectedFarmId(selectedFarmId);
+    Promise.all([analyticsService.cropByArea(selectedFarmId), taskService.getTasks()]).then(([analyticsData, taskData]) => { if (analyticsData?.payload) setAnalytics(analyticsData.payload); setActivities((taskData.result || []).map((item) => ({ ...item, title: item.type, description: item.notes, status: 'Recorded', createdAt: item.date }))); }).catch(() => {});
+  }, [selectedFarmId]);
+
   const displayName = profile?.name || profile?.nickname || profile?.username || 'Farmer';
+  useEffect(() => { const timer = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(timer); }, []);
+  const greeting = getGreeting(now.getHours());
+  const GreetingIcon = greeting.Icon;
+  const selectedFarm = farms.find((farm) => farm._id === selectedFarmId) || farms[0];
   const cropByArea = analytics?.cropByArea || [];
   const hasFieldData = Number(analytics?.fieldCount || 0) > 0;
   const dashboardKpis = [
@@ -104,43 +133,33 @@ export default function Dashboard() {
           <div className="db__meta">
             <span className="db__metachip">
               <MapPin size={13} strokeWidth={2.1} />
-              {profile?.location || 'Your farm'}
+              {selectedFarm?.location || 'Add your farm location'}
             </span>
             <span className="db__metasep">•</span>
             <span className="db__metachip db__metachip--plain">
-              {weatherCurrent ? `${Math.round(weatherCurrent.temperature)}°C` : 'Weather unavailable'}
               {weatherCurrent ? `${Math.round(weatherCurrent.temperature)}°C` : 'Weather unavailable'}
             </span>
             <span className="db__metasep">•</span>
             {weatherCurrent && <span className="db__metachip db__metachip--plain">{weatherCurrent.humidity}% humidity</span>}
           </div>
 
-          <h1 className="db__title">Good morning, {displayName}</h1>
+          <h1 className="db__title"><GreetingIcon size={28} strokeWidth={1.8} aria-hidden="true" /> {greeting.text}, {displayName}</h1>
           <p className="db__sub">
-            Your farm activity and field records are summarized below.
+            {greeting.note} Your farm activity and field records are summarized below.
           </p>
         </div>
 
-        <div className="db__actions">
-          <NavLink to="/log-activity" className="ag-btn ag-btn--primary">
-            <ClipboardPen size={17} strokeWidth={2} />
-            + Log Activity
-          </NavLink>
-          <NavLink to={hasFieldData ? '/fields' : '/setup-farm'} className="ag-btn ag-btn--ghost">
-            <MapPinPlus size={17} strokeWidth={2} />
-            + Add Field
-          </NavLink>
-          <NavLink to="/fields" className="ag-btn ag-btn--white">
-            <Map size={17} strokeWidth={2} />
-            Field Map
-          </NavLink>
-        </div>
       </section>
 
-      <WeatherCard location={profile?.location} onCurrent={setWeatherCurrent} />
+      <section className="db__farm-tabs" aria-label="Farm selection">
+        <FarmTabs farms={farms} />
+      </section>
+
+
+      <div key={`weather-${selectedFarmId}`} className="db__farm-transition"><WeatherCard farmId={selectedFarmId} location={selectedFarm?.location} onCurrent={setWeatherCurrent} /></div>
 
       {/* --------------------------------- KPIs ------------------------------- */}
-      <section className="db__kpis">
+      <section key={`kpis-${selectedFarmId}`} className="db__kpis db__farm-transition">
         {dashboardKpis.map(({ label, value, unit, Icon, foot }) => (
           <article key={label} className="kpi ag-card">
             <header className="kpi__head">
@@ -167,7 +186,7 @@ export default function Dashboard() {
 
       {/* ---------------------------- middle two-up --------------------------- */}
       {!hasFieldData && <section className="db__empty ag-card"><MapPinPlus size={24} /><div><h2>Create your farm and add field regions to start your analytics</h2><p>Your crop distribution, field totals, and farm insights will appear here after you register your first field.</p></div><NavLink to="/setup-farm" className="ag-btn ag-btn--primary">Start farm setup <ArrowRight size={16} /></NavLink></section>}
-      <section className={`db__grid${hasFieldData ? '' : ' db__grid--empty'}`}>
+      <section key={`grid-${selectedFarmId}`} className={`db__grid db__farm-transition${hasFieldData ? '' : ' db__grid--empty'}`}>
         {/* crop area distribution */}
         <article className="dist ag-card">
           <header className="panel__head">
@@ -187,41 +206,10 @@ export default function Dashboard() {
             <div className="dist__donut">
               <svg className="dist__donut-svg" viewBox="0 0 100 100" aria-hidden="true">
                 <circle className="dist__donut-track" cx="50" cy="50" r="38" />
-                {(() => {
-                  let offset = 0;
-                  return cropByArea.map(({ name, area, percentage }, index) => {
-                    const segment = (
-                      <circle
-                        key={name}
-                        className={`dist__donut-segment ${hoveredCrop?.name === name ? 'is-hovered' : ''}`}
-                        cx="50"
-                        cy="50"
-                        r="38"
-                        pathLength="100"
-                        stroke={chartColors[index % chartColors.length]}
-                        strokeDasharray={`${percentage} ${100 - percentage}`}
-                        strokeDashoffset={-offset}
-                        onMouseEnter={() => setHoveredCrop({ name, area, percentage })}
-                        onMouseLeave={() => setHoveredCrop(null)}
-                      />
-                    );
-                    offset += Number(percentage) || 0;
-                    return segment;
-                  });
-                })()}
+                {(() => { let offset = 0; return cropByArea.map(({ name, area, percentage }, index) => { const segment = <circle key={name} className={`dist__donut-segment ${hoveredCrop?.name === name ? 'is-hovered' : ''}`} cx="50" cy="50" r="38" pathLength="100" stroke={chartColors[index % chartColors.length]} strokeDasharray={`${percentage} ${100 - percentage}`} strokeDashoffset={-offset} onMouseEnter={() => setHoveredCrop({ name, area, percentage })} onMouseLeave={() => setHoveredCrop(null)} />; offset += Number(percentage) || 0; return segment; }); })()}
               </svg>
-              <div className="dist__donut-center">
-                <span>Cultivated Total</span>
-                <strong>{analytics?.totalArea ?? 0}</strong>
-                <small>ACRES</small>
-              </div>
-              {hoveredCrop && (
-                <div className="dist__tooltip">
-                  <strong>{hoveredCrop.name}</strong>
-                  <span>{hoveredCrop.percentage}% of cultivated area</span>
-                  <small>{hoveredCrop.area} Acres</small>
-                </div>
-              )}
+              <div className="dist__donut-center"><span>Cultivated Total</span><strong>{analytics?.totalArea ?? 0}</strong><small>ACRES</small></div>
+              {hoveredCrop && <div className="dist__tooltip"><strong>{hoveredCrop.name}</strong><span>{hoveredCrop.percentage}% of cultivated area</span><small>{hoveredCrop.area} Acres</small></div>}
             </div>
           </div>
 

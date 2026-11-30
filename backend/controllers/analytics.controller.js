@@ -3,7 +3,7 @@ const send = (res, result) => res.status(200).json({ status: true, result });
 
 let handleFetchByCropArea = async (req,res,next)=>{
     try {
-        let payload = await analyticsService.fetchByCropAreaService(req.user.id)
+        let payload = await analyticsService.fetchByCropAreaService(req.user.id, req.query.farmId)
         res.status(200).json({
             status:true,
             payload

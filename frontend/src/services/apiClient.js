@@ -1,3 +1,5 @@
+import { authState } from '../stores/authStore.js';
+
 export class ApiError extends Error {
   constructor(message, status) {
     super(message);
@@ -11,6 +13,22 @@ export function errorPageForStatus(status) {
   if (status === 404) return 404;
   return 500;
 }
+
+let refreshPromise = null;
+
+const refreshAccessToken = async () => {
+  if (!refreshPromise) {
+    refreshPromise = fetch('/farm/auth/refresh', { method: 'GET', credentials: 'include' })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.token) throw new ApiError(data.message || data.msg || 'Session expired', response.status || 401);
+        authState.setToken(data.token);
+        return data.token;
+      })
+      .finally(() => { refreshPromise = null; });
+  }
+  return refreshPromise;
+};
 
 export async function apiRequest(url, options = {}, canRefresh = true) {
   const { suppressGlobalError = false, ...requestOptions } = options;
@@ -32,15 +50,11 @@ export async function apiRequest(url, options = {}, canRefresh = true) {
   }
 
   if (!response.ok && response.status === 401 && canRefresh && !url.endsWith('/refresh') && !isFormData) {
-    const refreshResponse = await fetch('/farm/auth/refresh', {
-      method: 'GET',
-      credentials: 'include',
-    });
-    const refreshData = await refreshResponse.json().catch(() => ({}));
-
-    if (refreshResponse.ok && refreshData.token) {
-      authState.setToken(refreshData.token);
+    try {
+      await refreshAccessToken();
       return apiRequest(url, options, false);
+    } catch {
+      authState.clearToken();
     }
   }
 
@@ -54,8 +68,6 @@ export async function apiRequest(url, options = {}, canRefresh = true) {
 
   return data;
 }
-import { authState } from '../stores/authStore';
-
 // Generic file-download helper. Unlike apiRequest, this doesn't parse the
 // response as JSON - it streams the response as a blob and triggers a
 // browser download. Any export feature (activities, yield, anything else)

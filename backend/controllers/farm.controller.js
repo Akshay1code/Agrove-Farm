@@ -18,7 +18,7 @@ let handleSetupFarm = async (req, res, next) => {
 
 let handleGetFarm = async (req, res, next) => {
     try {
-        let farm = await farmService.getFarmService(req.user.id)
+        let farm = await farmService.getFarmService(req.user.id, req.query.farmId)
         res.status(200).json({
             status: true,
             hasFarm: !!farm,
@@ -30,9 +30,16 @@ let handleGetFarm = async (req, res, next) => {
     }
 }
 
+let handleGetFarms = async (req, res, next) => {
+    try {
+        const farms = await farmService.getFarmsService(req.user.id)
+        res.status(200).json({ status: true, farms: farms.map((farm) => ({ _id: farm._id, farmName: farm.farmName, location: farm.location, fieldCount: farm.fields.length })) })
+    } catch (err) { next(err) }
+}
+
 let handleAddField = async (req, res, next) => {
     try {
-        let farm = await farmService.addFieldService(req.body, req.user.id)
+        let farm = await farmService.addFieldService(req.body, req.user.id, req.body.farmId)
         audit.log({ req, action: 'FIELD_CREATE', resourceType: 'Field' })
         res.status(201).json({
             status: true,
@@ -46,17 +53,17 @@ let handleAddField = async (req, res, next) => {
 }
 
 let handleUpdateField = async (req, res, next) => {
-    try { res.status(200).json({ status: true, result: await farmService.updateFieldService(req.params.fieldId, req.body, req.user.id) }); audit.log({ req, action: 'FIELD_UPDATE', resourceType: 'Field', resourceId: req.params.fieldId, changes: Object.fromEntries(Object.keys(req.body || {}).map((key) => [key, '[changed]'])) }); } catch (err) { next(err); }
+    try { res.status(200).json({ status: true, result: await farmService.updateFieldService(req.params.fieldId, req.body, req.user.id, req.body.farmId) }); audit.log({ req, action: 'FIELD_UPDATE', resourceType: 'Field', resourceId: req.params.fieldId, changes: Object.fromEntries(Object.keys(req.body || {}).map((key) => [key, '[changed]'])) }); } catch (err) { next(err); }
 }
 
 let handleDeleteField = async (req, res, next) => {
-    try { res.status(200).json({ status: true, result: await farmService.deleteFieldService(req.params.fieldId, req.user.id) }); audit.log({ req, action: 'FIELD_DELETE', resourceType: 'Field', resourceId: req.params.fieldId }); } catch (err) { next(err); }
+    try { res.status(200).json({ status: true, result: await farmService.deleteFieldService(req.params.fieldId, req.user.id, req.query.farmId) }); audit.log({ req, action: 'FIELD_DELETE', resourceType: 'Field', resourceId: req.params.fieldId }); } catch (err) { next(err); }
 }
 let handleDeleteFarm = async (req, res, next) => {
-    try { const farm = await farmService.deleteFarmService(req.user.id); res.status(200).json({ status: true, msg: 'Farm and all fields deleted successfully', result: { deletedFields: farm.fields.length } }); } catch (err) { next(err); }
+    try { const farm = await farmService.deleteFarmService(req.user.id, req.query.farmId); res.status(200).json({ status: true, msg: 'Farm and all fields deleted successfully', result: { deletedFields: farm.fields.length } }); } catch (err) { next(err); }
 }
 let handleUpdateFarm = async (req, res, next) => {
-    try { res.status(200).json({ status: true, result: await farmService.updateFarmService(req.body, req.user.id) }); } catch (err) { next(err); }
+    try { res.status(200).json({ status: true, result: await farmService.updateFarmService(req.body, req.user.id, req.body.farmId) }); } catch (err) { next(err); }
 }
 
 let handleExportFields = async (req, res, next) => {
@@ -71,4 +78,4 @@ let handleExportFields = async (req, res, next) => {
     } catch (err) { next(err); }
 }
 
-module.exports = { handleSetupFarm, handleGetFarm, handleAddField, handleUpdateField, handleDeleteField, handleDeleteFarm, handleUpdateFarm, handleExportFields }
+module.exports = { handleSetupFarm, handleGetFarm, handleGetFarms, handleAddField, handleUpdateField, handleDeleteField, handleDeleteFarm, handleUpdateFarm, handleExportFields }

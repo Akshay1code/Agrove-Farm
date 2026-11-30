@@ -1,5 +1,5 @@
+import { NavLink, useLocation } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
-import { NavLink } from 'react-router-dom';
 import {
   ArrowRight,
   Check,
@@ -82,6 +82,17 @@ export default function MyFields() {
   const [saving, setSaving]         = useState(false);
   const [photoFile, setPhotoFile]   = useState(null);
   const [editingField, setEditingField] = useState(null);
+  const [showFarmEditor, setShowFarmEditor] = useState(false);
+  const [farmForm, setFarmForm] = useState({ farmName: '', location: '' });
+  const [savingFarm, setSavingFarm] = useState(false);
+  const [showFieldMap, setShowFieldMap] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('new') === '1') setShowModal(true);
+    if (params.get('map') === '1') setShowFieldMap(true);
+  }, [location.search]);
 
   /* ─── Fetch on mount ───────────────────────────────────────────────────── */
   useEffect(() => {
@@ -171,7 +182,8 @@ export default function MyFields() {
     if (!window.confirm(`Delete ${farmData?.farmName || 'this farm'} and all its fields? This cannot be undone.`)) return;
     try { await farmService.deleteFarm(); toast.success('Farm and all fields deleted.'); setFarmData(null); setFields([]); } catch (err) { toast.error(err.message || 'Failed to delete farm'); }
   };
-  const handleEditFarm = async () => { const farmName = window.prompt('Farm name', farmData?.farmName || ''); if (!farmName?.trim()) return; try { const response = await farmService.updateFarm({ farmName: farmName.trim() }); setFarmData(response.result); toast.success('Farm updated successfully.'); } catch (err) { toast.error(err.message || 'Failed to update farm'); } };
+  const handleEditFarm = () => { setFarmForm({ farmName: farmData?.farmName || '', location: farmData?.location || '' }); setShowFarmEditor(true); };
+  const saveFarm = async (event) => { event.preventDefault(); if (!farmForm.farmName.trim()) { toast.warning('Enter a farm name.'); return; } setSavingFarm(true); try { const response = await farmService.updateFarm({ farmName: farmForm.farmName.trim(), location: farmForm.location.trim() }); setFarmData(response.result); setShowFarmEditor(false); toast.success('Farm details updated successfully.'); } catch (err) { toast.error(err.message || 'Failed to update farm'); } finally { setSavingFarm(false); } };
 
   /* ─── Render ────────────────────────────────────────────────────────────── */
   if (loading) {
@@ -200,6 +212,9 @@ export default function MyFields() {
         </div>
 
         <div className="mf__headright">
+          <NavLink to="/setup-farm" className="ag-btn ag-btn--white">
+            <Plus size={16} /> Add Another Farm
+          </NavLink>
           <button type="button" className="ag-btn ag-btn--white" onClick={() => farmService.exportFieldsCsv().then(() => toast.success('Field CSV downloaded.')).catch((err) => toast.error(err.message || 'Export failed'))}>
             <Download size={16} /> Export
           </button>
@@ -220,7 +235,7 @@ export default function MyFields() {
       </header>
 
       {/* ── Filter bar ─────────────────────────────────────────────────── */}
-      <section className="mf__farm ag-card"><div className="mf__farmicon"><MapPin size={21} /></div><div className="mf__farmcopy"><p className="mf__farmlabel">Your farmland</p><h2>{farmData?.farmName || 'My Farm'}</h2><p>{fields.length} field{fields.length === 1 ? '' : 's'} registered · {totalAcres} total {fields[0]?.areaUnit || 'hectares'}</p></div><div className="mf__farmfields">{fields.slice(0, 4).map((field, index) => <span key={field.id}><b>{index + 1}</b>{field.name}</span>)}{fields.length > 4 && <span>+{fields.length - 4} more</span>}</div><button type="button" className="ag-btn ag-btn--white" onClick={handleEditFarm}>Edit Farm</button></section>
+      <section className="mf__farm ag-card"><div className="mf__farmicon"><MapPin size={21} /></div><div className="mf__farmcopy"><p className="mf__farmlabel">Your farmland</p><h2>{farmData?.farmName || 'My Farm'}</h2><p>{farmData?.location || 'Add your farm location'} · {fields.length} field{fields.length === 1 ? '' : 's'} registered · {totalAcres} total {fields[0]?.areaUnit || 'hectares'}</p></div><div className="mf__farmfields">{fields.slice(0, 4).map((field, index) => <span key={field.id}><b>{index + 1}</b>{field.name}</span>)}{fields.length > 4 && <span>+{fields.length - 4} more</span>}</div><button type="button" className="ag-btn ag-btn--white" onClick={handleEditFarm}>Edit Farm</button></section>
 
       <section className="mf__bar ag-card">
         <label className="ag-search mf__search">
@@ -342,6 +357,8 @@ export default function MyFields() {
       </section>
 
       {/* ── Add Field Modal ─────────────────────────────────────────────── */}
+      {showFarmEditor && <div className="mf__modal-backdrop" onClick={() => setShowFarmEditor(false)}><form className="mf__modal farm-editor" onSubmit={saveFarm} onClick={(event) => event.stopPropagation()}><h2 className="mf__modal-title">Edit Farm Details</h2><label className="mf__field"><span>Farm name *</span><input value={farmForm.farmName} onChange={(event) => setFarmForm({ ...farmForm, farmName: event.target.value })} /></label><label className="mf__field"><span>Farm location</span><input value={farmForm.location} onChange={(event) => setFarmForm({ ...farmForm, location: event.target.value })} placeholder="District, state or village" /></label><div className="mf__modal-actions"><button type="button" className="ag-btn ag-btn--ghost" onClick={() => setShowFarmEditor(false)}>Cancel</button><button type="submit" className="ag-btn ag-btn--primary" disabled={savingFarm}>{savingFarm ? 'Saving…' : 'Save Farm Details'}</button></div></form></div>}
+      {showFieldMap && <div className="mf__modal-backdrop" onClick={() => setShowFieldMap(false)}><section className="mf__modal field-map-modal" onClick={(event) => event.stopPropagation()}><div className="mf__modal-title-row"><h2 className="mf__modal-title">Field Map</h2><button type="button" className="mf__close" onClick={() => setShowFieldMap(false)} aria-label="Close field map">×</button></div><p className="mf__modal-sub">{farmData?.farmName || 'Your farm'} · {fields.length} registered field{fields.length === 1 ? '' : 's'}</p><div className="field-map-modal__grid">{fields.map((field) => <article key={field.id} className="field-map-modal__item"><div><strong>{field.name}</strong><span>{field.acres} {field.areaUnit} · {field.crop}</span></div><em>{field.currentCropStage}</em></article>)}{!fields.length && <p>No fields added yet.</p>}</div></section></div>}
       {showModal && (
         <div className="mf__modal-backdrop" onClick={() => setShowModal(false)}>
           <div className="mf__modal" onClick={(e) => e.stopPropagation()}>
