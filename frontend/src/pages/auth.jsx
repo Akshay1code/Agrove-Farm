@@ -5,7 +5,6 @@ import { authService } from '../services/authService';
 import SignupWizard from './signupWizard';
 import {
   ArrowRight,
-  CircleHelp,
   Eye,
   EyeOff,
   Leaf,
@@ -93,9 +92,6 @@ export default function Auth() {
               <Leaf size={13} /> Empowering India&apos;s Farmers
             </span>
 
-            <button type="button" className="auth__help">
-              <CircleHelp size={14} /> Need Help?
-            </button>
           </div>
         </header>
 
@@ -136,9 +132,6 @@ export default function Auth() {
                 <label>
                   <div className="auth__label-row">
                     <span>Password</span>
-                    <Link to="#" className="auth__link">
-                      Forgot Password?
-                    </Link>
                   </div>
 
                   <div className="auth__input">
@@ -170,20 +163,6 @@ export default function Auth() {
                     </button>
                   </div>
                 </label>
-
-                <div className="auth__helper">
-                  <label className="auth__remember">
-                    <input type="checkbox" />
-                    <span>Remember me</span>
-                  </label>
-
-                  <Link
-                    to="/forgot-username"
-                    className="auth__link"
-                  >
-                    Forgot username?
-                  </Link>
-                </div>
 
                 <button type="submit" className="auth__submit">
                   Log in to Advisory <ArrowRight size={16} />

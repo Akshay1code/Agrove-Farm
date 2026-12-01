@@ -69,6 +69,33 @@
   -webkit-font-smoothing: antialiased;
 }
 
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #101815;
+  --bg-sidebar: #13221b;
+  --surface: #17251e;
+  --surface-muted: #1d2e25;
+  --surface-sunken: #24382d;
+  --ink-900: #eff8f1;
+  --ink-800: #d9e9dd;
+  --ink-700: #bfd2c3;
+  --ink-500: #91a99a;
+  --ink-400: #779181;
+  --ink-300: #5c7466;
+  --line: #2b4435;
+  --line-soft: #22382b;
+  --line-strong: #3a5745;
+  --green-50: #193326;
+  --green-100: #234b35;
+  --green-900: #e5f6e9;
+  --green-800: #39a871;
+  --green-700: #5bc48b;
+  --amber-bg: #49351d;
+  --amber-ink: #f1bd67;
+  --red-bg: #4a2525;
+  --blue-bg: #203a55;
+}
+
 * {
   box-sizing: border-box;
 }

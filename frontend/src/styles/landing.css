@@ -45,13 +45,11 @@
 
 .lp__brandmark {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 18px;
-  height: var(--topbar-h);
-  padding: 0 22px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--line-soft);
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  color: var(--green-800);
 }
 
 /* design annotation from the mock, clipped like the original */

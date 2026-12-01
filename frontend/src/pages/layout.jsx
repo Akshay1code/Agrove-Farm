@@ -256,7 +256,7 @@ export default function Layout({ children }) {
                       onClick={handleSettingsClick}
                     >
                       <Settings size={15} strokeWidth={2} />
-                      <span>Account Settings</span>
+                      <span>App settings</span>
                     </button>
                   </div>
 
@@ -279,7 +279,7 @@ export default function Layout({ children }) {
 
       <main className="canvas">{children}</main>
       {!isAdminArea && location.pathname !== '/profile' && <QuickActions />}
-      {settingsOpen && <div className="settings-modal-backdrop" role="presentation" onClick={() => setSettingsOpen(false)}><section className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(event) => event.stopPropagation()}><div className="settings-modal__head"><div><p className="ag-eyebrow">Application preferences</p><h2 id="settings-title">Account Settings</h2></div><button type="button" className="settings-modal__close" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={18} /></button></div><div className="settings-row"><div><strong>Appearance</strong><p>Choose how Agrove looks on this device.</p></div><button type="button" className={`theme-toggle ${darkMode ? 'is-dark' : ''}`} onClick={() => setDarkMode((value) => !value)} aria-pressed={darkMode}><span>{darkMode ? <Moon size={15} /> : <Sun size={15} />}</span>{darkMode ? 'Dark mode' : 'Light mode'}</button></div></section></div>}
+      {settingsOpen && <div className="settings-modal-backdrop" role="presentation" onClick={() => setSettingsOpen(false)}><section className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(event) => event.stopPropagation()}><div className="settings-modal__head"><div><p className="ag-eyebrow">Application preferences</p><h2 id="settings-title">App settings</h2></div><button type="button" className="settings-modal__close" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={18} /></button></div><div className="settings-row"><div><strong>Appearance</strong><p>Choose how Agrove looks on this device.</p></div><button type="button" className={`theme-toggle ${darkMode ? 'is-dark' : ''}`} onClick={() => setDarkMode((value) => !value)} aria-pressed={darkMode}><span>{darkMode ? <Moon size={15} /> : <Sun size={15} />}</span>{darkMode ? 'Dark mode' : 'Light mode'}</button></div></section></div>}
       </div>
     </div>
   );
