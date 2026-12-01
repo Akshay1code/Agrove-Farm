@@ -1,16 +1,48 @@
-# React + Vite
+# Agrove Frontend Deployment
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The frontend is a Vite-built React single-page application. It is ready to deploy as a Render Static Site and is configured to use the Agrove backend hosted at:
 
-Currently, two official plugins are available:
+https://agrove-farm.onrender.com
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Render settings
 
-## React Compiler
+Root directory:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+frontend
 
-## Expanding the Oxlint configuration
+Build command:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+npm ci && npm run build
+
+Publish directory:
+
+dist
+
+Environment variable:
+
+VITE_API_BASE_URL=https://agrove-farm.onrender.com
+
+## SPA routing
+
+Because the application uses React Router, configure a Render rewrite from `/*` to `/index.html` with status 200. This allows direct navigation and browser refreshes on routes such as `/dashboard`, `/fields`, `/activities`, `/advisory`, and `/admin/advisory`.
+
+## Local development
+
+```text
+npm ci
+npm run dev
+```
+
+Local development uses the Vite proxy and forwards `/farm` requests to `http://localhost:3000` by default. Set `VITE_DEV_API_TARGET` to override the local backend target.
+
+## Validation commands
+
+```text
+npm test
+npm run lint
+npm run build
+```
+
+## Deployment notes
+
+The backend must allow the deployed frontend origin through its `FRONTEND_ORIGIN` environment variable. Use the exact frontend URL, including the protocol and without a trailing slash. Do not put private backend credentials in frontend environment variables; Vite variables are bundled into the browser application.

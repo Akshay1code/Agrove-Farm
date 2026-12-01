@@ -3,7 +3,8 @@ const mongoose = require("mongoose");
 const connectDB = async () => {
     try {
         await mongoose.connect(process.env.MONGO_URI,{
-            dbName: "agrove-farm"
+            dbName: process.env.MONGO_DB_NAME || "agrove-farm",
+            serverSelectionTimeoutMS: Number(process.env.MONGO_SERVER_SELECTION_TIMEOUT_MS || 10000),
         });
 
         // Older deployments created a unique user index when one farm per user
@@ -16,10 +17,10 @@ const connectDB = async () => {
             console.log('Removed legacy unique farm user index');
         }
 
-        console.log("MongoDB connected");
+        console.log(`MongoDB connected: ${mongoose.connection.name}`);
     } catch (error) {
-        console.log("MongoDB connection failed:", error.message);
-        process.exit(1);
+        console.error("MongoDB connection failed:", error.message);
+        throw error;
     }
 };
 

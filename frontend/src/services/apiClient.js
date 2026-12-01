@@ -1,5 +1,9 @@
 import { authState } from '../stores/authStore.js';
 
+const runtimeEnv = import.meta.env || {};
+export const API_BASE_URL = runtimeEnv.VITE_API_BASE_URL || (runtimeEnv.DEV ? '' : 'https://agrove-farm.onrender.com');
+export const resolveApiUrl = (url) => /^https?:\/\//i.test(url) ? url : `${API_BASE_URL}${url}`;
+
 export class ApiError extends Error {
   constructor(message, status) {
     super(message);
@@ -18,7 +22,7 @@ let refreshPromise = null;
 
 const refreshAccessToken = async () => {
   if (!refreshPromise) {
-    refreshPromise = fetch('/farm/auth/refresh', { method: 'GET', credentials: 'include' })
+    refreshPromise = fetch(resolveApiUrl('/farm/auth/refresh'), { method: 'GET', credentials: 'include' })
       .then(async (response) => {
         const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.token) throw new ApiError(data.message || data.msg || 'Session expired', response.status || 401);
@@ -33,7 +37,7 @@ const refreshAccessToken = async () => {
 export async function apiRequest(url, options = {}, canRefresh = true) {
   const { suppressGlobalError = false, ...requestOptions } = options;
   const isFormData = typeof FormData !== 'undefined' && requestOptions.body instanceof FormData;
-  const response = await fetch(url, {
+  const response = await fetch(resolveApiUrl(url), {
     ...requestOptions,
     headers: {
       ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
@@ -73,7 +77,7 @@ export async function apiRequest(url, options = {}, canRefresh = true) {
 // browser download. Any export feature (activities, yield, anything else)
 // can reuse this with its own url/filename - it never needs to change.
 export async function downloadFile(url, filename) {
-  const response = await fetch(url, {
+  const response = await fetch(resolveApiUrl(url), {
     method: 'GET',
     credentials: 'include',
     headers: authState.getToken() ? { Authorization: `Bearer ${authState.getToken()}` } : {},

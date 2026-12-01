@@ -1,6 +1,7 @@
-const API_BASE_URL = '/farm/auth';
-import { apiRequest } from './apiClient';
+import { apiRequest, resolveApiUrl } from './apiClient';
 import { authState } from '../stores/authStore';
+
+const API_BASE_URL = resolveApiUrl('/farm/auth');
 
 /** Persist the JWT access-token so farm/task services can attach it to requests */
 export const tokenStore = {

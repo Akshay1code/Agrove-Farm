@@ -4,7 +4,8 @@
 // error middleware ({ success: false, message }) and controllers
 // ({ status: true, ... }).
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const runtimeEnv = import.meta.env || {};
+const API_BASE = runtimeEnv.VITE_API_BASE_URL || (runtimeEnv.DEV ? 'http://localhost:3000' : 'https://agrove-farm.onrender.com');
 
 /**
  * Looks up a username using the details already collected by the
