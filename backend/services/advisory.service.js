@@ -6,15 +6,20 @@ const auditService = require('./audit.service.js');
 const normalizeKey = (value = '') => String(value).trim().toLowerCase().replace(/\s+/g, '');
 const normalizeCropKey = (value = '') => { const key = normalizeKey(value); return key.endsWith('s') && !key.endsWith('ss') ? key.slice(0, -1) : key; };
 const stageFor = (advisory, stage) => advisory?.stages?.find((item) => item.stageName.toLowerCase() === String(stage || '').trim().toLowerCase()) || advisory?.stages?.[0] || null;
-const findBestMatch = (records, crop, soil) => { const cropKey = normalizeCropKey(crop); const soilKey = normalizeKey(soil); const exact = records.find((item) => item.cropKey === cropKey && item.soilKey === soilKey); if (exact) return { advisory: exact, match: 'exact' }; const anySoil = records.find((item) => item.cropKey === cropKey && item.soilKey === 'any'); if (anySoil) return { advisory: anySoil, match: 'exact' }; return { advisory: null, match: 'none' }; };
+const findBestMatch = (records, crop, soil) => { const cropKey = normalizeCropKey(crop); const soilKey = normalizeKey(soil); const matches = (item) => { const crops = (item.crops?.length ? item.crops : [item.cropName]).map(normalizeCropKey); const soils = (item.soils?.length ? item.soils : [item.soilType]).map(normalizeKey); return crops.includes(cropKey) && (soils.includes(soilKey) || soils.includes('any')); }; const exact = records.find(matches); return exact ? { advisory: exact, match: 'exact' } : { advisory: null, match: 'none' }; };
 const getPublished = () => Advisory.find({ status: 'published' }).lean();
 const getAdvisoryService = async ({ crop, soil, stage }) => { const match = findBestMatch(await getPublished(), crop, soil); if (!match.advisory) throw new AppError('No advisory is available for this crop yet', 404); return { advisory: match.advisory, activeStage: stageFor(match.advisory, stage), match: match.match, availableStages: Farm.CROP_STAGES }; };
 const getForMyFieldsService = async (userId) => { const farm = await Farm.findOne({ user: userId }).lean(); const published = await getPublished(); return (farm?.fields || []).flatMap((field) => field.mainCrops.map((crop) => { const match = findBestMatch(published, crop, field.soilType); return { fieldId: field._id, fieldName: field.fieldName, crop, soil: field.soilType, stage: field.currentCropStage, match: match.match, advisory: match.advisory, activeStage: stageFor(match.advisory, field.currentCropStage) }; })); };
 const getMetadataService = async () => { const records = await getPublished(); return { crops: [...new Set(records.map((item) => item.cropName))].sort(), soils: [...new Set(records.map((item) => item.soilType))].sort(), stages: Farm.CROP_STAGES }; };
 const prepare = (body, userId, existing = {}) => {
-  const allowed = ['cropName', 'soilType', 'overview', 'soilGuidance', 'stages', 'microclimateRisks', 'status'];
+  const allowed = ['cropName', 'soilType', 'overview', 'soilGuidance', 'stages', 'microclimateRisks', 'status', 'category', 'crops', 'soils', 'content', 'images'];
   const data = Object.fromEntries(allowed.filter((key) => body[key] !== undefined).map((key) => [key, body[key]]));
   if (!data.cropName || !data.soilType) throw new AppError('cropName and soilType are required', 400);
+  data.crops = Array.isArray(data.crops) && data.crops.length ? data.crops : [data.cropName];
+  data.soils = Array.isArray(data.soils) && data.soils.length ? data.soils : [data.soilType];
+  data.category = data.category || 'Crop Care';
+  data.content = data.content || data.overview?.summary || 'Review this guidance with current field conditions.';
+  data.images = Array.isArray(data.images) ? data.images : (data.overview?.coverImage ? [data.overview.coverImage] : []);
   const inputOverview = data.overview || {};
   data.overview = {
     title: inputOverview.title || `${data.cropName} advisory`,

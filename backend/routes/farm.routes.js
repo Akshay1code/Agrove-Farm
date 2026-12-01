@@ -4,7 +4,9 @@ let routes = express.Router()
 let authMiddleware = require('../middlewares/auth.middleware.js')
 let requireRole = require('../middlewares/role.middleware.js')
 
-routes.use(authMiddleware, requireRole('farmer'))
+// Both farmers and admins may access their authenticated farm data. The
+// service layer still scopes every read/write to req.user.id.
+routes.use(authMiddleware, requireRole('farmer', 'admin'))
 routes.post('/setup', farmController.handleSetupFarm)
 routes.get('/get', farmController.handleGetFarm)
 routes.get('/list', farmController.handleGetFarms)

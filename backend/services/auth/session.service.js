@@ -54,10 +54,23 @@ let deleteSessionId=async (session_id)=>{
 
 let findByUserId = async (user_id) => Session.find({ user_id })
 
+// Refresh tokens are stored as hashes, so the JWT user id narrows the
+// candidates and bcrypt verifies the presented token against each session.
+let findValidByUserIdAndRefreshToken = async (user_id, refreshToken) => {
+    const sessions = await Session.find({
+        user_id,
+        revoked: false,
+        expiresAt: { $gt: new Date() },
+        refreshTokenHash: { $exists: true, $ne: '' },
+    });
+
+    return sessions.find((item) => bcrypt.compareSync(refreshToken, item.refreshTokenHash)) || null;
+}
+
 let findActive = async (session_id) => Session.findOne({
     session_id,
     revoked: false,
     expiresAt: { $gt: new Date() }
 })
 
-module.exports={createSessionId,deleteSessionId,checkIfExists,findByUserId,findActive}
+module.exports={createSessionId,deleteSessionId,checkIfExists,findByUserId,findValidByUserIdAndRefreshToken,findActive}

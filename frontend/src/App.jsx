@@ -17,7 +17,7 @@ import AuthGuard from './components/AuthGuard';
 import LandingGate from './components/LandingGate';
 import { errorPageForStatus } from './services/apiClient';
 import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import { authService, tokenStore } from './services/authService';
 import 'react-toastify/dist/ReactToastify.css';
@@ -37,14 +37,18 @@ function ApiErrorRedirector() {
 }
 
 function SessionBootstrap() {
+  const location = useLocation();
   useEffect(() => {
+    // LandingGate performs the initial refresh, and auth performs it after a
+    // login. Avoid competing refresh calls on those public routes.
+    if (location.pathname === '/' || location.pathname === '/auth') return undefined;
     const renew = () => authService.refresh().catch(() => tokenStore.clear());
     renew();
     const interval = window.setInterval(renew, 10 * 60 * 1000);
     const onVisible = () => { if (document.visibilityState === 'visible') renew(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => { window.clearInterval(interval); document.removeEventListener('visibilitychange', onVisible); };
-  }, []);
+  }, [location.pathname]);
   return null;
 }
 
@@ -72,7 +76,7 @@ export default function App() {
 
         {/* Dashboard and related pages */}
         <Route
-          element={<AuthGuard roles={['farmer', 'admin']} />}
+          element={<AuthGuard roles={['farmer']} />}
         >
           <Route element={<Layout><Outlet /></Layout>}>
             <Route path="/dashboard" element={<Dashboard />} />

@@ -29,6 +29,12 @@ export default function AuthGuard({ roles = [] }) {
   if (!tokenStore.get()) return <Navigate to="/auth" replace state={{ from: location }} />;
   if (state.error) return null;
 
+  // Keep administrators in the admin workspace even when they open the
+  // farmer dashboard URL directly.
+  if (state.profile?.role === 'admin' && roles.includes('farmer')) {
+    return <Navigate to="/admin/advisory" replace />;
+  }
+
   const userRoles = state.profile?.roles || state.profile?.role || [];
   const normalizedRoles = Array.isArray(userRoles) ? userRoles : [userRoles];
   if (roles.length && !roles.some((role) => normalizedRoles.includes(role))) {

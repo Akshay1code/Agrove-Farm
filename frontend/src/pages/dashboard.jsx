@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   ClipboardPen,
+  IndianRupee,
   Grid3x3,
   Leaf,
   MapPin,
@@ -117,11 +118,18 @@ export default function Dashboard() {
   const GreetingIcon = greeting.Icon;
   const selectedFarm = farms.find((farm) => farm._id === selectedFarmId) || farms[0];
   const cropByArea = analytics?.cropByArea || [];
+  const yieldEntries = activities.filter((item) => Number(item.yieldKg) > 0);
+  const totalYield = yieldEntries.reduce((sum, item) => sum + Number(item.yieldKg), 0);
+  const averageYield = yieldEntries.length ? totalYield / yieldEntries.length : 0;
+  const recentActivities = [...activities].sort((a, b) => new Date(b.createdAt || b.date) - new Date(a.createdAt || a.date)).slice(0, 5);
   const hasFieldData = Number(analytics?.fieldCount || 0) > 0;
   const dashboardKpis = [
     { label: 'Farmland Area', value: analytics?.totalArea ?? '—', unit: analytics?.unit || '—', Icon: Mountain, foot: { text: hasFieldData ? 'Total across your registered fields' : 'Add a field to begin', tone: 'check' } },
     { label: 'Managed Fields', value: analytics?.fieldCount ?? '—', unit: 'Parcels', Icon: Grid3x3, foot: { text: hasFieldData ? 'Saved in your farm records' : 'No fields registered yet', tone: 'dot' } },
     { label: 'Active Crops', value: cropByArea.length || '—', unit: 'Varieties', Icon: Sprout, foot: { text: hasFieldData ? 'From your field crop records' : 'Add a field to track crops', tone: 'leaf' } },
+    { label: 'Daily Cost', value: analytics?.costAnalytics?.daily ?? '—', unit: '₹', Icon: IndianRupee, foot: { text: 'Recorded today', tone: 'dot' } },
+    { label: 'Weekly Cost', value: analytics?.costAnalytics?.weekly ?? '—', unit: '₹', Icon: IndianRupee, foot: { text: 'Recorded this week', tone: 'dot' } },
+    { label: 'Monthly Cost', value: analytics?.costAnalytics?.monthly ?? '—', unit: '₹', Icon: IndianRupee, foot: { text: 'Recorded this month', tone: 'dot' } },
   ];
   const chartColors = ['#0f5a43', '#258d68', '#8a5318', '#42d780', '#6b8e23'];
 
@@ -159,8 +167,11 @@ export default function Dashboard() {
       <div key={`weather-${selectedFarmId}`} className="db__farm-transition"><WeatherCard farmId={selectedFarmId} location={selectedFarm?.location} onCurrent={setWeatherCurrent} /></div>
 
       {/* --------------------------------- KPIs ------------------------------- */}
-      <section key={`kpis-${selectedFarmId}`} className="db__kpis db__farm-transition">
-        {dashboardKpis.map(({ label, value, unit, Icon, foot }) => (
+      <section key={`kpis-${selectedFarmId}`} className="db__kpi-groups db__farm-transition">
+        {[['Farm Overview', 'Land, fields and crop coverage', dashboardKpis.slice(0, 3)], ['Expense Overview', 'Recorded farm spending', dashboardKpis.slice(3)]].map(([title, subtitle, items]) => <article className="db__kpi-group ag-card" key={title}>
+          <header className="db__kpi-group-head"><div><p className="db__kpi-group-title">{title}</p><p className="db__kpi-group-subtitle">{subtitle}</p></div></header>
+          <div className="db__kpis">
+        {items.map(({ label, value, unit, Icon, foot }) => (
           <article key={label} className="kpi ag-card">
             <header className="kpi__head">
               <p className="kpi__label">{label}</p>
@@ -181,7 +192,8 @@ export default function Dashboard() {
             </p>
           </article>
         ))}
-
+          </div>
+        </article>)}
       </section>
 
       {/* ---------------------------- middle two-up --------------------------- */}
@@ -230,8 +242,8 @@ export default function Dashboard() {
         <article className="recent ag-card">
           <header className="panel__head">
             <div>
-              <h2 className="panel__title">Recent Activities</h2>
-              <p className="panel__sub">Executive operational log</p>
+                <h2 className="panel__title">Recent Activities</h2>
+                <p className="panel__sub">Your five latest field activities</p>
             </div>
             <NavLink to="/activities" className="panel__link">
               View All Activities
@@ -240,7 +252,7 @@ export default function Dashboard() {
           </header>
 
           <ul className="recent__list">
-            {activities.length ? activities.map(({ title, description, status, createdAt, dueDate }) => (
+            {recentActivities.length ? recentActivities.map(({ title, description, status, createdAt, dueDate, date, farmStage, yieldKg, totalExpense, field }) => (
               <li key={title} className="rrow">
                 <span className="ag-icon-tile rrow__icon">
                   <ClipboardPen size={18} strokeWidth={1.9} />
@@ -249,10 +261,11 @@ export default function Dashboard() {
                 <div className="rrow__body">
                   <div className="rrow__top">
                     <h3 className="rrow__title">{title}</h3>
-                    <span className="rrow__time">{new Date(createdAt || dueDate).toLocaleDateString()}</span>
+                    <span className="rrow__time">{new Date(createdAt || dueDate || date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
                   </div>
-                  <p className="rrow__where">{status || 'Recorded activity'}</p>
+                  <p className="rrow__where">{field?.fieldName || 'Field activity'}{farmStage ? ` · ${farmStage}` : ''}</p>
                   {description && <p className="rrow__note">{description}</p>}
+                  {(yieldKg > 0 || totalExpense > 0) && <p className="rrow__metrics">{yieldKg > 0 ? `Yield: ${yieldKg} kg` : ''}{yieldKg > 0 && totalExpense > 0 ? ' · ' : ''}{totalExpense > 0 ? `Cost: ₹${totalExpense}` : ''}</p>}
                 </div>
               </li>
             )) : (
@@ -276,6 +289,15 @@ export default function Dashboard() {
             </li>}
           </ul>
         </article>
+      </section>
+
+      <section className="yield-summary ag-card">
+        <header className="panel__head"><div><h2 className="panel__title">Yield Summary</h2><p className="panel__sub">Based on recorded harvest and activity entries</p></div><NavLink to="/activities" className="panel__link">View Activity Log <ArrowRight size={15} strokeWidth={2.2} /></NavLink></header>
+        <div className="yield-summary__grid">
+          <div><span>Total Yield</span><strong>{yieldEntries.length ? `${totalYield.toLocaleString('en-IN', { maximumFractionDigits: 2 })} kg` : '—'}</strong></div>
+          <div><span>Yield Entries</span><strong>{yieldEntries.length || '—'}</strong></div>
+          <div><span>Average per Entry</span><strong>{yieldEntries.length ? `${averageYield.toLocaleString('en-IN', { maximumFractionDigits: 2 })} kg` : '—'}</strong></div>
+        </div>
       </section>
 
       {/* ------------------------------- advisory ----------------------------- */}

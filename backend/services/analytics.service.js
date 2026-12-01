@@ -2,6 +2,7 @@ const Farm = require('../models/farm.model');
 const Users = require('../models/users.model');
 const Advisory = require('../models/advisory.model');
 const AuditLog = require('../models/auditLog.model');
+const Task = require('../models/task.model');
 const toHectares = (area, unit) => unit === 'acres' ? area * 0.404686 : area;
 const fetchByCropAreaService = async (userId, farmId) => {
   const farm = await Farm.findOne({ user: userId, ...(farmId ? { _id: farmId } : {}) });
@@ -15,7 +16,16 @@ const fetchByCropAreaService = async (userId, farmId) => {
     crops.forEach((crop) => grouped.set(crop, (grouped.get(crop) || 0) + area / crops.length));
   });
   const cropByArea = [...grouped.entries()].map(([name, area]) => ({ name, area: Number(area.toFixed(2)), percentage: totalArea ? Number((area / totalArea * 100).toFixed(2)) : 0 }));
-  return { farmName: farm.farmName, totalArea: Number(totalArea.toFixed(2)), fieldCount: farm.fields.length, unit: displayUnit, cropByArea };
+  const now = new Date();
+  const dayStart = new Date(now); dayStart.setHours(0, 0, 0, 0);
+  const weekStart = new Date(dayStart); weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const [daily, weekly, monthly] = await Promise.all([dayStart, weekStart, monthStart].map((start) => Task.aggregate([
+    { $match: { user: userId, farm: farm._id, date: { $gte: start, $lte: now } } },
+    { $group: { _id: null, total: { $sum: { $ifNull: ['$totalExpense', '$expense'] } } } },
+  ])));
+  const cost = (result) => Number((result[0]?.total || 0).toFixed(2));
+  return { farmName: farm.farmName, totalArea: Number(totalArea.toFixed(2)), fieldCount: farm.fields.length, unit: displayUnit, cropByArea, costAnalytics: { daily: cost(daily), weekly: cost(weekly), monthly: cost(monthly) } };
 };
 const bounds = (date) => { const end = new Date(date || Date.now()); end.setHours(23, 59, 59, 999); const start = new Date(end); start.setHours(0, 0, 0, 0); return { start, end }; };
 const fetchAdminStatsService = async (date) => { const { start, end } = bounds(date); const [totalUsers, fields, published, drafts, active] = await Promise.all([Users.countDocuments(), Farm.aggregate([{ $unwind: '$fields' }, { $count: 'count' }]), Advisory.countDocuments({ status: 'published' }), Advisory.countDocuments({ status: 'draft' }), AuditLog.distinct('actorId', { actorId: { $ne: null }, timestamp: { $gte: start, $lte: end } })]); return { totalUsers, dailyActiveUsers: active.length, totalFields: fields[0]?.count || 0, published, drafts, date: start.toISOString().slice(0, 10) }; };

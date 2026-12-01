@@ -4,7 +4,7 @@ let routes = express.Router()
 let authMiddleware = require('../middlewares/auth.middleware.js')
 let requireRole = require('../middlewares/role.middleware.js')
 
-routes.use(authMiddleware, requireRole('farmer'))
+routes.use(authMiddleware, requireRole('farmer', 'admin'))
 routes.post('/', taskController.handleCreateTask)
 routes.get('/', taskController.handleGetTasks)
 routes.patch('/dashboard-limit', taskController.handleSetDashboardLimit)

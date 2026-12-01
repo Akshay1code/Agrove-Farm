@@ -237,32 +237,6 @@ export default function MyFields() {
       {/* ── Filter bar ─────────────────────────────────────────────────── */}
       <section className="mf__farm ag-card"><div className="mf__farmicon"><MapPin size={21} /></div><div className="mf__farmcopy"><p className="mf__farmlabel">Your farmland</p><h2>{farmData?.farmName || 'My Farm'}</h2><p>{farmData?.location || 'Add your farm location'} · {fields.length} field{fields.length === 1 ? '' : 's'} registered · {totalAcres} total {fields[0]?.areaUnit || 'hectares'}</p></div><div className="mf__farmfields">{fields.slice(0, 4).map((field, index) => <span key={field.id}><b>{index + 1}</b>{field.name}</span>)}{fields.length > 4 && <span>+{fields.length - 4} more</span>}</div><button type="button" className="ag-btn ag-btn--white" onClick={handleEditFarm}>Edit Farm</button></section>
 
-      <section className="mf__bar ag-card">
-        <label className="ag-search mf__search">
-          <Search size={17} strokeWidth={2} />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter parcels by name, soil type, crop…"
-          />
-        </label>
-
-        <div className="mf__tabs">
-          {allCropNames.map((label) => (
-            <button
-              key={label}
-              type="button"
-              className="mf__tab"
-              aria-pressed={tab === label}
-              onClick={() => setTab(label)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </section>
-
       {/* ── Grid ───────────────────────────────────────────────────────── */}
       <section className="mf__grid">
         {filteredFields.map((field) => (

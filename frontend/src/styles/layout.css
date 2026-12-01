@@ -189,37 +189,6 @@
   margin-left: auto;
 }
 
-.tb__weather {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 14px;
-  border-radius: var(--r-md);
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-
-.tb__weathericon {
-  color: var(--amber-ink);
-}
-
-.tb__weathertext {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-}
-
-.tb__weathertext strong {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--ink-900);
-}
-
-.tb__weathertext small {
-  font-size: 10.5px;
-  color: var(--ink-400);
-}
-
 .tb__bell {
   position: relative;
   display: grid;
@@ -509,10 +478,7 @@
     display: flex;
   }
 
-  .tb__weather,
   .tb__usertext {
     display: none;
   }
 }
-.tb__weather { display: none !important; }
-.tb__search { display: none !important; }

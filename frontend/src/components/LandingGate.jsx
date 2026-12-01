@@ -10,9 +10,12 @@ export default function LandingGate() {
   useEffect(() => {
     let active = true;
 
+    // Landing owns the first refresh attempt. AuthGuard will use the token
+    // produced here when it loads the dashboard profile.
     authService.refresh()
-      .then(() => {
-        if (active) navigate('/dashboard', { replace: true });
+      .then(() => authService.profile())
+      .then((profile) => {
+        if (active) navigate(profile?.role === 'admin' ? '/admin/advisory' : '/dashboard', { replace: true });
       })
       .catch(() => {
         if (active) setChecking(false);

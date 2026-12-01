@@ -14,7 +14,6 @@ import {
   Settings,
   Moon,
   Sun,
-  SunSnow,
   Tractor,
   User,
   X,
@@ -170,13 +169,6 @@ export default function Layout({ children }) {
           )}
         </nav>
 
-        <div className="sb__sync">
-          <span className="sb__syncleft">
-            <i className="sb__pulse" aria-hidden="true" />
-            Telemetry Sync
-          </span>
-          <span className="sb__synclive">Live</span>
-        </div>
       </aside>
 
       <div className="main">
@@ -200,18 +192,6 @@ export default function Layout({ children }) {
           </label>
 
           <div className="tb__right">
-            <div className="tb__weather">
-              <SunSnow
-                size={20}
-                strokeWidth={1.8}
-                className="tb__weathericon"
-              />
-              <span className="tb__weathertext">
-                <strong>24°C Sunny</strong>
-                <small>Sector B • Humidity 62%</small>
-              </span>
-            </div>
-
             {/* User Profile Trigger & Dropdown */}
             <div className="tb__user-wrapper" ref={userMenuRef}>
               <button
@@ -298,7 +278,7 @@ export default function Layout({ children }) {
         </header>
 
       <main className="canvas">{children}</main>
-      {location.pathname !== '/profile' && <QuickActions />}
+      {!isAdminArea && location.pathname !== '/profile' && <QuickActions />}
       {settingsOpen && <div className="settings-modal-backdrop" role="presentation" onClick={() => setSettingsOpen(false)}><section className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(event) => event.stopPropagation()}><div className="settings-modal__head"><div><p className="ag-eyebrow">Application preferences</p><h2 id="settings-title">Account Settings</h2></div><button type="button" className="settings-modal__close" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={18} /></button></div><div className="settings-row"><div><strong>Appearance</strong><p>Choose how Agrove looks on this device.</p></div><button type="button" className={`theme-toggle ${darkMode ? 'is-dark' : ''}`} onClick={() => setDarkMode((value) => !value)} aria-pressed={darkMode}><span>{darkMode ? <Moon size={15} /> : <Sun size={15} />}</span>{darkMode ? 'Dark mode' : 'Light mode'}</button></div></section></div>}
       </div>
     </div>

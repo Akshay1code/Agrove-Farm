@@ -1,0 +1,287 @@
+/* Shared responsive layout rules.
+   Feature styles remain responsible for their visual details; this file keeps
+   sizing, wrapping, overflow and touch targets consistent across the app. */
+
+html,
+body,
+#root {
+  min-width: 320px;
+  min-height: 100%;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+.canvas {
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+}
+
+.ag-btn,
+button,
+select,
+input,
+textarea {
+  min-width: 0;
+}
+
+.ag-btn {
+  min-height: 42px;
+}
+
+/* Large desktop */
+@media (min-width: 1440px) {
+  .canvas { padding: 28px 32px; }
+  .ag-page-title { font-size: clamp(38px, 3vw, 48px); }
+}
+
+/* Tablet and compact desktop */
+@media (max-width: 1180px) {
+  .canvas { padding: 20px; }
+  .ag-page-title { font-size: clamp(32px, 4vw, 40px); }
+
+  .db__grid,
+  .dashboard-grid,
+  .profile-grid,
+  .adv2__cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .weather__head,
+  .rec__head,
+  .admin-page__header,
+  .mf__head {
+    gap: 18px;
+  }
+
+  .trow {
+    min-width: 760px;
+  }
+}
+
+@media (max-width: 900px) {
+  .canvas { padding: 18px; }
+
+  .ag-page-sub { font-size: 13.5px; }
+
+  .rec__head,
+  .admin-page__header,
+  .mf__head,
+  .weather__head {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .rec__head > .ag-btn,
+  .admin-page__buttons,
+  .mf__head > .ag-btn {
+    margin-left: auto;
+  }
+
+  .admin-analytics-grid,
+  .rec__metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .weather__days {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .mf__modal,
+  .quick-modal,
+  .admin-modal {
+    width: min(94vw, 760px);
+  }
+}
+
+/* Phone */
+@media (max-width: 700px) {
+  .canvas { padding: 14px; }
+  .ag-card { border-radius: var(--r-md); }
+  .ag-page-title { font-size: 30px; line-height: 1.15; }
+  .ag-page-sub { max-width: none; font-size: 13px; }
+
+  .rec__head,
+  .admin-page__header,
+  .mf__head,
+  .weather__head,
+  .activity-form__sectionhead {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .rec__head > .ag-btn,
+  .admin-page__buttons,
+  .admin-page__buttons .ag-btn,
+  .mf__head > .ag-btn {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .admin-kpis,
+  .admin-analytics-grid,
+  .rec__metrics,
+  .db__grid,
+  .dashboard-grid,
+  .profile-grid,
+  .adv2__cards,
+  .yield-summary__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .db__kpi-group {
+    padding: 14px;
+  }
+
+  .db__kpi-group .db__kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .db__kpi-group .kpi {
+    min-height: 0;
+    padding: 11px 9px 10px;
+    overflow: hidden;
+  }
+
+  .db__kpi-group .kpi__head {
+    position: relative;
+    display: block;
+    min-width: 0;
+  }
+
+  .db__kpi-group .kpi__label {
+    min-width: 0;
+    max-width: calc(100% - 30px);
+    overflow-wrap: normal;
+    font-size: 8.5px;
+    letter-spacing: .055em;
+    line-height: 1.35;
+  }
+
+  .db__kpi-group .kpi__icon {
+    position: absolute;
+    top: -2px;
+    right: 0;
+    width: 30px;
+    height: 30px;
+    padding: 6px;
+  }
+
+  .db__kpi-group .kpi__value {
+    gap: 4px;
+    margin-top: 8px;
+    font-size: 25px;
+  }
+
+  .db__kpi-group .kpi__value em {
+    font-size: 9px;
+  }
+
+  .db__kpi-group .kpi__foot {
+    align-items: flex-start;
+    gap: 5px;
+    margin-top: 10px;
+    font-size: 10px;
+    line-height: 1.45;
+  }
+
+  .rec__toolbar {
+    align-items: stretch;
+    padding: 14px;
+  }
+
+  .rec__toolbar > .ag-search,
+  .rec__toolbar > .ag-btn,
+  .rec__filters,
+  .rec__select {
+    width: 100%;
+  }
+
+  .rec__filters { flex-direction: column; align-items: stretch; }
+
+  .weather { padding: 16px; }
+  .weather__days {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scroll-snap-type: x proximity;
+  }
+  .weather__days li {
+    flex: 0 0 112px;
+    min-height: 132px;
+    scroll-snap-align: start;
+  }
+  .weather__advisories { grid-template-columns: 1fr; }
+
+  .mf__modal-grid,
+  .admin-form-grid,
+  .quick-form-grid,
+  .profile-edit-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-form-full,
+  .quick-full { grid-column: auto; }
+
+  .expense-row {
+    grid-template-columns: 1fr 1fr 36px;
+  }
+  .expense-row select { grid-column: 1 / -1; }
+
+  .trow {
+    min-width: 680px;
+    padding: 16px;
+  }
+
+  .settings-modal,
+  .quick-modal,
+  .mf__modal,
+  .admin-modal {
+    width: calc(100vw - 28px);
+    max-height: calc(100vh - 28px);
+    padding: 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .canvas { padding: 12px; }
+  .ag-page-title { font-size: 26px; }
+  .ag-eyebrow { font-size: 10px; }
+  .ag-btn { width: 100%; padding: 0 14px; }
+
+  .tb { padding: 0 12px; gap: 8px; }
+  .tb__right { gap: 6px; }
+  .tb__user-btn { padding: 4px; }
+  .tb__user-chevron { display: none; }
+  .tb__dropdown { right: 0; width: min(280px, calc(100vw - 24px)); }
+
+  .weather__current { flex-wrap: wrap; }
+  .weather__current strong { font-size: 22px; }
+  .weather__current span { width: 100%; }
+
+  .expense-row { grid-template-columns: 1fr 36px; }
+  .expense-row input:nth-child(2) { grid-column: 1 / -1; }
+  .expense-row select { grid-column: 1 / -1; }
+
+  .mf__modal-actions,
+  .quick-modal footer,
+  .admin-modal-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .mf__modal-actions .ag-btn,
+  .quick-modal footer button,
+  .admin-modal-actions .ag-btn { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

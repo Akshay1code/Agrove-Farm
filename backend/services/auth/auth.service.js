@@ -109,10 +109,9 @@ let refreshService = async (refreshToken)=>{
         throw new AppError("Refresh token expired or invalid",401)
     }
 
-    const sessions = await session.findByUserId(payload.id)
-    const currentSession = sessions.find((item) =>
-        !item.revoked && item.expiresAt > new Date() && item.refreshTokenHash && bcrypt.compareSync(refreshToken, item.refreshTokenHash)
-    )
+    // The refresh JWT identifies the user. The session record then identifies
+    // the active login and proves that this exact refresh token belongs to it.
+    const currentSession = await session.findValidByUserIdAndRefreshToken(payload.id, refreshToken)
 
     if(!currentSession) throw new AppError("Refresh session is invalid",401)
     return { token: jwt.createAccessToken(payload.id, currentSession.session_id) }
