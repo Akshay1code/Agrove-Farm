@@ -1,5 +1,6 @@
 let taskService = require('../services/task.service.js')
 let { sendCsv } = require('../utils/exportCsv.util.js')
+const AppError = require('../utils/AppError.js')
 const audit = require('../services/audit.service.js')
 
 const TASK_EXPORT_COLUMNS = [
@@ -102,6 +103,7 @@ let handleSetDashboardLimit = async (req, res, next) => {
 let handleExportTasks = async (req, res, next) => {
     try {
         let tasks = await taskService.getAllTasksForExportService(req.user.id)
+        if (!tasks.length) throw new AppError('There is no activity data available to export.', 404)
         sendCsv(res, `agrove-activities-${Date.now()}.csv`, TASK_EXPORT_COLUMNS, tasks); audit.log({ req, action: 'EXPORT_ACTIVITIES_CSV', resourceType: 'Activity', resourceId: req.user.id })
     }
     catch (err) {

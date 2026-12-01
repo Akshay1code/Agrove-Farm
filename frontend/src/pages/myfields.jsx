@@ -198,7 +198,7 @@ export default function MyFields() {
           <NavLink to="/setup-farm" className="ag-btn ag-btn--white">
             <Plus size={16} /> Add Another Farm
           </NavLink>
-          <button type="button" className="ag-btn ag-btn--white" onClick={() => farmService.exportFieldsCsv().then(() => toast.success('Field CSV downloaded.')).catch((err) => toast.error(err.message || 'Export failed'))}>
+          <button type="button" className="ag-btn ag-btn--white" onClick={() => { if (!fields.length) { toast.info('There is no field data available to export.'); return; } farmService.exportFieldsCsv().then(() => toast.success('Field CSV downloaded.')).catch((err) => toast.error(err.message || 'Export failed')); }}>
             <Download size={16} /> Export
           </button>
           <span className="mf__acres">

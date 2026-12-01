@@ -1010,3 +1010,84 @@
 .profile-summary { display:flex; align-items:center; gap:18px; max-width:760px; margin:30px auto; padding:28px; }.profile-summary__avatar { display:grid; place-items:center; width:76px; height:76px; border-radius:50%; background:var(--green-100); color:var(--green-800); }.profile-summary h2 { margin:0 0 5px; }.profile-summary p { margin:4px 0; color:var(--ink-500); }
 .profile-card-edit{margin-left:auto;display:inline-flex;align-items:center;gap:5px;border:0;border-radius:8px;padding:8px 11px;background:var(--green-100);color:var(--green-800);font:inherit;font-size:12px;font-weight:700;cursor:pointer}.profile-photo-upload{position:relative;cursor:pointer}.profile-photo-upload input{position:absolute;width:1px;height:1px;opacity:0}.profile-photo{width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .profile-edit-card--wide{width:min(720px,92vw)}.profile-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.profile-edit-grid label{display:grid;gap:6px;font-size:12px;font-weight:700}.profile-edit-grid input{padding:10px;border:1px solid var(--line-soft);border-radius:8px;font:inherit}@media(max-width:600px){.profile-edit-grid{grid-template-columns:1fr}}
+
+/* Theme-safe overrides for the profile card and its nested legacy styles. */
+:root[data-theme='dark'] .dossier-header__icon-box {
+  background: #0b3b29;
+  color: #55d992;
+}
+
+:root[data-theme='dark'] .id-card {
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: var(--shadow-lg);
+}
+
+:root[data-theme='dark'] .id-card__header {
+  border-bottom-color: var(--line);
+}
+
+:root[data-theme='dark'] .id-card__seal {
+  background: var(--green-50);
+  color: var(--green-700);
+  border-color: var(--line-strong);
+}
+
+:root[data-theme='dark'] .id-card__brand-text,
+:root[data-theme='dark'] .id-card__sub-title,
+:root[data-theme='dark'] .id-field__role,
+:root[data-theme='dark'] .id-field__val--callsign,
+:root[data-theme='dark'] .id-field__val--clearance {
+  color: var(--green-700);
+}
+
+:root[data-theme='dark'] .id-card__sec-badge {
+  background: var(--surface-muted);
+  color: var(--ink-500);
+}
+
+:root[data-theme='dark'] .id-card__photo-box {
+  background: var(--surface-muted);
+  border-color: var(--line-strong);
+}
+
+:root[data-theme='dark'] .id-card__photo-silhouette,
+:root[data-theme='dark'] .id-card__photo-label,
+:root[data-theme='dark'] .id-card__print-label,
+:root[data-theme='dark'] .id-field__label {
+  color: var(--ink-400);
+}
+
+:root[data-theme='dark'] .id-card__print-val,
+:root[data-theme='dark'] .id-field__val,
+:root[data-theme='dark'] .id-field__val--large,
+:root[data-theme='dark'] .id-field__val--handle,
+:root[data-theme='dark'] .id-field__val--sector {
+  color: var(--ink-900);
+}
+
+:root[data-theme='dark'] .profile-card-edit {
+  background: var(--green-100);
+  color: var(--green-700);
+}
+
+:root[data-theme='dark'] .profile-card-edit:hover {
+  background: #2f6548;
+  color: #effff4;
+}
+
+:root[data-theme='dark'] .profile-edit-card {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+:root[data-theme='dark'] .profile-edit-card h2,
+:root[data-theme='dark'] .profile-edit-card label {
+  color: var(--ink-900);
+}
+
+:root[data-theme='dark'] .profile-edit-card input {
+  background: var(--surface-muted);
+  color: var(--ink-900);
+  border-color: var(--line-strong);
+}

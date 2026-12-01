@@ -1,6 +1,7 @@
 let farmService = require('../services/farm.service.js')
 let Farm = require('../models/farm.model.js')
 let { sendCsv } = require('../utils/exportCsv.util.js')
+const AppError = require('../utils/AppError.js')
 const audit = require('../services/audit.service.js')
 
 let handleSetupFarm = async (req, res, next) => {
@@ -70,6 +71,7 @@ let handleExportFields = async (req, res, next) => {
     try {
         const farm = await Farm.findOne({ user: req.user.id });
         const rows = (farm?.fields || []).map((field) => ({ ...field.toObject(), farmName: farm.farmName, mainCrops: field.mainCrops.join(', ') }));
+        if (!rows.length) throw new AppError('There is no field data available to export.', 404)
         sendCsv(res, `agrove-fields-${Date.now()}.csv`, [
             { header: 'Farm', key: 'farmName' }, { header: 'Field', key: 'fieldName' }, { header: 'Area', key: 'fieldArea' },
             { header: 'Unit', key: 'areaUnit' }, { header: 'Main Crops', key: 'mainCrops' }, { header: 'Soil', key: 'soilType' },
