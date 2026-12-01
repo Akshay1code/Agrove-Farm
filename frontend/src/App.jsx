@@ -90,6 +90,7 @@ export default function App() {
         </Route>
         <Route element={<AuthGuard roles={['admin']} />}>
           <Route element={<Layout><Outlet /></Layout>}>
+            <Route path="/admin/profile" element={<Profile />} />
             <Route path="/admin/advisory" element={<AdminAdvisory />} />
             <Route path="/admin/audit-logs" element={<AdminAuditLogs />} />
           </Route>

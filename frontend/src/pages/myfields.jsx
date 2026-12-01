@@ -1,7 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight,
   Check,
   Download,
   Layers,
@@ -82,6 +81,7 @@ export default function MyFields() {
   const [farmForm, setFarmForm] = useState({ farmName: '', location: '' });
   const [savingFarm, setSavingFarm] = useState(false);
   const [showFieldMap, setShowFieldMap] = useState(false);
+  const [selectedField, setSelectedField] = useState(null);
   const location = useLocation();
 
   useEffect(() => {
@@ -223,7 +223,7 @@ export default function MyFields() {
       {/* ── Grid ───────────────────────────────────────────────────────── */}
       <section className="mf__grid">
         {filteredFields.map((field) => (
-          <article key={field.id} className="fcd ag-card">
+          <article key={field.id} className="fcd ag-card" role="button" tabIndex="0" onClick={() => setSelectedField(field)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedField(field); } }}>
             {/* hero banner */}
             <figure className="fcd__figure fcd__figure--plain">
               {field.photoUrl ? <img className="fcd__photo" src={field.photoUrl} alt={`${field.name} field`} /> : <div className="fcd__banner">
@@ -241,14 +241,14 @@ export default function MyFields() {
               <header className="fcd__head">
                 <h2 className="fcd__name">{field.name}</h2>
                 <div className="fcd__tools">
-                  <button type="button" aria-label={`Edit ${field.name}`} onClick={() => openEditField(field)}>
+                  <button type="button" aria-label={`Edit ${field.name}`} onClick={(event) => { event.stopPropagation(); openEditField(field); }}>
                     <Pencil size={15} strokeWidth={1.9} />
                   </button>
                   <button
                     type="button"
                     className="fcd__del"
                     aria-label={`Delete ${field.name}`}
-                    onClick={() => handleDeleteField(field)}
+                    onClick={(event) => { event.stopPropagation(); handleDeleteField(field); }}
                   >
                     <Trash2 size={15} strokeWidth={1.9} />
                   </button>
@@ -292,10 +292,6 @@ export default function MyFields() {
                   <Radio size={14} strokeWidth={2} />
                   Stage: {field.currentCropStage}
                 </span>
-                <NavLink to="/fields" className="fcd__link">
-                  View Details
-                  <ArrowRight size={15} strokeWidth={2.2} />
-                </NavLink>
               </footer>
             </div>
           </article>
@@ -316,6 +312,31 @@ export default function MyFields() {
       {/* ── Add Field Modal ─────────────────────────────────────────────── */}
       {showFarmEditor && <div className="mf__modal-backdrop" onClick={() => setShowFarmEditor(false)}><form className="mf__modal farm-editor" onSubmit={saveFarm} onClick={(event) => event.stopPropagation()}><h2 className="mf__modal-title">Edit Farm Details</h2><label className="mf__field"><span>Farm name *</span><input value={farmForm.farmName} onChange={(event) => setFarmForm({ ...farmForm, farmName: event.target.value })} /></label><label className="mf__field"><span>Farm location</span><input value={farmForm.location} onChange={(event) => setFarmForm({ ...farmForm, location: event.target.value })} placeholder="District, state or village" /></label><div className="mf__modal-actions"><button type="button" className="ag-btn ag-btn--ghost" onClick={() => setShowFarmEditor(false)}>Cancel</button><button type="submit" className="ag-btn ag-btn--primary" disabled={savingFarm}>{savingFarm ? 'Saving…' : 'Save Farm Details'}</button></div></form></div>}
       {showFieldMap && <div className="mf__modal-backdrop" onClick={() => setShowFieldMap(false)}><section className="mf__modal field-map-modal" onClick={(event) => event.stopPropagation()}><div className="mf__modal-title-row"><h2 className="mf__modal-title">Field Map</h2><button type="button" className="mf__close" onClick={() => setShowFieldMap(false)} aria-label="Close field map">×</button></div><p className="mf__modal-sub">{farmData?.farmName || 'Your farm'} · {fields.length} registered field{fields.length === 1 ? '' : 's'}</p><div className="field-map-modal__grid">{fields.map((field) => <article key={field.id} className="field-map-modal__item"><div><strong>{field.name}</strong><span>{field.acres} {field.areaUnit} · {field.crop}</span></div><em>{field.currentCropStage}</em></article>)}{!fields.length && <p>No fields added yet.</p>}</div></section></div>}
+      {selectedField && (
+        <div className="mf__modal-backdrop" onClick={() => setSelectedField(null)}>
+          <section className="mf__modal field-detail-modal" role="dialog" aria-modal="true" aria-labelledby="field-detail-title" onClick={(event) => event.stopPropagation()}>
+            <div className="mf__modal-title-row">
+              <div>
+                <h2 id="field-detail-title" className="mf__modal-title">{selectedField.name}</h2>
+                <p className="mf__modal-sub">Complete field details</p>
+              </div>
+              <button type="button" className="mf__close" onClick={() => setSelectedField(null)} aria-label="Close field details">×</button>
+            </div>
+            <div className="field-detail-grid">
+              <div><span>Area</span><strong>{selectedField.acres} {selectedField.areaUnit}</strong></div>
+              <div><span>Crop</span><strong>{selectedField.crop}</strong></div>
+              <div><span>Soil type</span><strong>{selectedField.soil}</strong></div>
+              <div><span>Water availability</span><strong>{selectedField.waterAvailability}</strong></div>
+              <div><span>Planting date</span><strong>{new Date(selectedField.plantingDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</strong></div>
+              <div><span>Current stage</span><strong>{selectedField.currentCropStage}</strong></div>
+            </div>
+            <div className="mf__modal-actions">
+              <button type="button" className="ag-btn ag-btn--ghost" onClick={() => { setSelectedField(null); openEditField(selectedField); }}>Edit field</button>
+              <button type="button" className="ag-btn ag-btn--primary" onClick={() => setSelectedField(null)}>Close</button>
+            </div>
+          </section>
+        </div>
+      )}
       {showModal && (
         <div className="mf__modal-backdrop" onClick={() => setShowModal(false)}>
           <div className="mf__modal" onClick={(e) => e.stopPropagation()}>

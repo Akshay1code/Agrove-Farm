@@ -108,7 +108,7 @@ export default function Layout({ children }) {
 
   const handleProfileClick = () => {
     setMenuOpen(false);
-    navigate('/profile');
+    navigate(profile?.role === 'admin' ? '/admin/profile' : '/profile');
   };
 
   const handleSettingsClick = () => {

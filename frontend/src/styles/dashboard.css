@@ -499,9 +499,9 @@
   place-items: center;
   min-height: 260px;
   padding: 18px;
-  border: 1px solid #edf1ee;
+  border: 1px solid var(--line-soft);
   border-radius: 10px;
-  background: #fbfdfc;
+  background: var(--surface-muted);
 }
 
 .dist__donut {
@@ -510,8 +510,8 @@
   width: min(230px, 72vw);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #f7faf8;
-  box-shadow: 0 12px 26px rgba(16, 37, 28, .12), inset 0 0 0 1px rgba(255,255,255,.9);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg), inset 0 0 0 1px var(--line-soft);
   position: relative;
 }
 
@@ -531,7 +531,7 @@
 }
 
 .dist__donut-track {
-  stroke: #e6eee9;
+  stroke: var(--line-soft);
 }
 
 .dist__donut-segment {
@@ -559,13 +559,13 @@
 }
 
 .dist__donut-center strong {
-  color: var(--ink, #10251c);
+  color: var(--ink-900);
   font-size: 28px;
   line-height: 1.1;
 }
 
 .dist__donut-center small {
-  color: var(--muted, #759083);
+  color: var(--ink-500);
   font-size: 10px;
   letter-spacing: .04em;
 }
@@ -609,15 +609,15 @@
 .legend--area {
   display: block;
   padding: 12px;
-  border: 1px solid #edf1ee;
+  border: 1px solid var(--line-soft);
   border-radius: 8px;
-  background: #fbfdfc;
+  background: var(--surface-muted);
 }
 
 .legend--area .legend__acres {
   display: block;
   margin-top: 8px;
-  color: var(--ink, #10251c);
+  color: var(--ink-900);
   font-size: 16px;
 }
 
@@ -630,13 +630,13 @@
 
 .dist__chart-head h3 {
   margin: 0;
-  color: var(--ink, #10251c);
+  color: var(--ink-900);
   font-size: 15px;
 }
 
 .dist__chart-head span,
 .dist__chart-row small {
-  color: var(--muted, #759083);
+  color: var(--ink-500);
   font-size: 12px;
 }
 
@@ -650,7 +650,7 @@
 
 .dist__chart-label,
 .dist__chart-row strong {
-  color: var(--ink, #10251c);
+  color: var(--ink-900);
   font-size: 12px;
 }
 
@@ -662,7 +662,7 @@
   height: 10px;
   overflow: hidden;
   border-radius: 5px;
-  background: #edf1ee;
+  background: var(--line-soft);
 }
 
 .dist__chart-track i {
@@ -674,7 +674,7 @@
 
 .dist__empty {
   margin: 0;
-  color: var(--muted, #759083);
+  color: var(--ink-500);
   font-size: 13px;
 }
 .db__farm-switcher { display: inline-flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink-700); font-size: 11px; font-weight: 800; }

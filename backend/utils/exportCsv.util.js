@@ -1,6 +1,19 @@
+const formatCsvValue = (value) => {
+    if (value === null || value === undefined) return '';
+    if (Array.isArray(value)) return value.map(formatCsvValue).filter(Boolean).join('; ');
+    if (typeof value === 'object') {
+        return Object.entries(value)
+            .filter(([key]) => key !== '__v' && key !== '_id')
+            .map(([key, nestedValue]) => `${key}: ${formatCsvValue(nestedValue)}`)
+            .filter((entry) => !entry.endsWith(': '))
+            .join('; ');
+    }
+    return String(value);
+};
+
 const escapeCsvValue = (value) => {
     if (value === null || value === undefined) return '';
-    const str = String(value);
+    const str = formatCsvValue(value);
     if (/[",\n\r]/.test(str)) {
         return `"${str.replace(/"/g, '""')}"`;
     }
@@ -31,4 +44,4 @@ const sendCsv = (res, filename, columns, rows) => {
     res.status(200).send(csv);
 };
 
-module.exports = { buildCsv, sendCsv, escapeCsvValue };
+module.exports = { buildCsv, sendCsv, escapeCsvValue, formatCsvValue };

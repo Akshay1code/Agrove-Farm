@@ -285,3 +285,47 @@ textarea {
     transition-duration: 0.001ms !important;
   }
 }
+:root[data-theme='dark'] .quick-action,
+:root[data-theme='dark'] .quick-action span {
+  background: #f4f7f3;
+  color: #153d29;
+  text-shadow: none;
+}
+
+:root[data-theme='dark'] .quick-trigger:hover,
+:root[data-theme='dark'] .quick-hub:hover,
+:root[data-theme='dark'] .quick-action:hover,
+:root[data-theme='dark'] .quick-action:focus-visible,
+:root[data-theme='dark'] .ag-btn--primary:hover {
+  background: #0b3b29;
+  color: #f1fff5;
+}
+
+:root[data-theme='dark'] .ag-btn--ghost:hover {
+  background: #294335;
+  color: var(--ink-900);
+}
+
+:root[data-theme='dark'] .ag-btn--white:hover {
+  background: #243b2f;
+  color: var(--ink-900);
+}
+
+:root[data-theme='dark'] .quick-modal {
+  background: var(--surface);
+  color: var(--ink-900);
+}
+
+:root[data-theme='dark'] .quick-modal input,
+:root[data-theme='dark'] .quick-modal select,
+:root[data-theme='dark'] .quick-modal textarea {
+  background: var(--surface-muted);
+  color: var(--ink-900);
+  border-color: var(--line);
+}
+
+:root[data-theme='dark'] .fcd__status,
+:root[data-theme='dark'] .mfmap__status {
+  background: #f4f7f3;
+  color: #185c3a;
+}

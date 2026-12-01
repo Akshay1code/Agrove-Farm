@@ -4,10 +4,13 @@ const audit = require('../services/audit.service.js')
 
 const TASK_EXPORT_COLUMNS = [
     { header: 'Type', key: 'type' },
-    { header: 'Field', key: 'field' },
+    { header: 'Field', value: (row) => row.field?.fieldName || row.field || '' },
     { header: 'Date', value: (row) => row.date ? new Date(row.date).toISOString().slice(0, 10) : '' },
     { header: 'Notes', key: 'notes' },
     { header: 'Yield (kg)', key: 'yieldKg' },
+    { header: 'Activity Details', value: (row) => row.details },
+    { header: 'Expenses', value: (row) => row.expenses },
+    { header: 'Total Expense', key: 'totalExpense' },
 ]
 
 let handleCreateTask = async (req, res, next) => {
