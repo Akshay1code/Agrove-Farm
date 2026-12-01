@@ -4,6 +4,8 @@ The frontend is a Vite-built React single-page application. It is ready to deplo
 
 https://agrove-farm.onrender.com
 
+It also includes `vercel.json` for deployment on Vercel.
+
 ## Render settings
 
 Root directory:
@@ -46,3 +48,11 @@ npm run build
 ## Deployment notes
 
 The backend must allow the deployed frontend origin through its `FRONTEND_ORIGIN` environment variable. Use the exact frontend URL, including the protocol and without a trailing slash. Do not put private backend credentials in frontend environment variables; Vite variables are bundled into the browser application.
+
+## Vercel settings
+
+Set the Vercel project root directory to `frontend` when deploying the repository. The included configuration sets the install command to `npm ci`, the build command to `npm run build`, the output directory to `dist`, and rewrites all client-side routes to `/index.html`.
+
+Add this Vercel environment variable for Production, Preview, and Development as needed:
+
+`VITE_API_BASE_URL=https://agrove-farm.onrender.com`
