@@ -20,10 +20,11 @@ let handleLogin = async (req,res,next)=>{
         req.auditUsername = req.body?.username
         let result = await authService.loginService(req)
         auditService.log({ req, action: 'LOGIN_SUCCESS', resourceType: 'User', resourceId: req.body._id })
+        const cookieSameSite = process.env.COOKIE_SAME_SITE || (process.env.NODE_ENV === 'production' ? 'none' : 'lax')
         res.cookie("refreshToken", result.refreshtoken, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
-            sameSite: "strict",
+            sameSite: cookieSameSite,
             maxAge: 7 * 24 * 60 * 60 * 1000,
         });
 
@@ -112,10 +113,11 @@ let handleLogout = async(req,res,next)=>{
     try{
         let result = await authService.logoutService(req)
         auditService.log({ req, action: 'LOGOUT', resourceType: 'Session', resourceId: req.user.session_id })
+        const cookieSameSite = process.env.COOKIE_SAME_SITE || (process.env.NODE_ENV === 'production' ? 'none' : 'lax')
         res.clearCookie("refreshToken", {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
-        sameSite: "strict"
+        sameSite: cookieSameSite
     });
         res.status(200).json({
             status:true,

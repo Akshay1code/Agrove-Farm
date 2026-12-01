@@ -12,7 +12,6 @@ import {
   Lock,
   Mail,
   MapPinned,
-  ShieldCheck,
   Sparkles,
   Sprout,
   Users,
@@ -66,15 +65,6 @@ export default function Auth() {
     } catch (error) {
       toast.error(error.message || 'Failed to login');
     }
-  };
-
-  const handleAdminDemoLogin = () => {
-    const demoUsername = import.meta.env.VITE_DEMO_ADMIN_USERNAME || 'demo_admin';
-    const demoPassword = import.meta.env.VITE_DEMO_ADMIN_PASSWORD || 'demo_password';
-    setUsername(demoUsername);
-    setPassword(demoPassword);
-    sessionStorage.setItem('ag_demo_admin', 'true');
-    navigate('/admin/advisory');
   };
 
   const changeMode = (nextMode) => {

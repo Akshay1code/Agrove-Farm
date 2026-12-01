@@ -4,17 +4,14 @@ import {
   ArrowRight,
   Check,
   Download,
-  Flame,
   Layers,
   Loader2,
   MapPin,
   Pencil,
   Plus,
   Radio,
-  Search,
   Sprout,
   Trash2,
-  TriangleAlert,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { farmService } from '../services/farmService';
@@ -74,7 +71,6 @@ export default function MyFields() {
   const [farmData, setFarmData]     = useState(null);   // raw backend result
   const [fields, setFields]         = useState([]);
   const [loading, setLoading]       = useState(true);
-  const [query, setQuery]           = useState('');
 
   // Modal state
   const [showModal, setShowModal]   = useState(false);
@@ -112,22 +108,9 @@ export default function MyFields() {
   }, []);
 
   /* ─── Derived tab list from actual crop names ──────────────────────────── */
-  const allCropNames = useMemo(() => {
-    const set = new Set();
-    fields.forEach(f => f.crops.forEach(c => set.add(c.trim())));
-    return ['All Crops', ...Array.from(set)];
-  }, [fields]);
-
-  const [tab, setTab] = useState('All Crops');
-
   const filteredFields = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return fields.filter((f) => {
-      const matchesTab   = tab === 'All Crops' || f.crops.some(c => c.toLowerCase() === tab.toLowerCase());
-      const matchesQuery = !q || [f.name, f.crop, f.soil].join(' ').toLowerCase().includes(q);
-      return matchesTab && matchesQuery;
-    });
-  }, [fields, tab, query]);
+    return fields;
+  }, [fields]);
 
   const totalAcres = useMemo(
     () => fields.reduce((sum, f) => sum + parseFloat(f.acres || 0), 0).toFixed(1),

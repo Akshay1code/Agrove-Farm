@@ -25,7 +25,7 @@ import { farmService } from '../services/farmService';
 import { analyticsService } from '../services/analyticsService';
 import { taskService } from '../services/taskService';
 import WeatherCard from '../components/WeatherCard';
-import { getSelectedFarmId, setSelectedFarmId } from '../services/farmContext';
+import { setSelectedFarmId } from '../services/farmContext';
 import FarmTabs from '../components/dashboard/FarmTabs';
 import { useFarmStore } from '../stores/farmStore';
 
@@ -252,7 +252,7 @@ export default function Dashboard() {
           </header>
 
           <ul className="recent__list">
-            {recentActivities.length ? recentActivities.map(({ title, description, status, createdAt, dueDate, date, farmStage, yieldKg, totalExpense, field }) => (
+            {recentActivities.length ? recentActivities.map(({ title, description, createdAt, dueDate, date, farmStage, yieldKg, totalExpense, field }) => (
               <li key={title} className="rrow">
                 <span className="ag-icon-tile rrow__icon">
                   <ClipboardPen size={18} strokeWidth={1.9} />
@@ -277,7 +277,7 @@ export default function Dashboard() {
               </li>
             )}
 
-            {false && <li className="rrow rrow--node">
+            {null && <li className="rrow rrow--node">
               <span className="ag-icon-tile rrow__icon">
                 <Radio size={18} strokeWidth={1.9} />
               </span>

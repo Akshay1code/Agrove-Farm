@@ -1,19 +1,14 @@
-import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   ArrowRight,
-  Bell,
   CirclePlay,
   ClipboardList,
   Droplet,
-  HelpCircle,
   Leaf,
   LogIn,
   MapPin,
   Satellite,
-  Search,
   ShieldCheck,
-  Sun,
   Zap,
 } from 'lucide-react';
 
@@ -57,8 +52,6 @@ const HERO_IMG =
   'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1200&q=80';
 
 export default function Landing() {
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-
   return (
     <div className="lp">
       {/* ------------------------------ Top Nav ------------------------------ */}
@@ -292,7 +285,3 @@ export default function Landing() {
   );
 }
 
-/** small wrapper so the play glyph keeps its own stroke weight */
-function CirclePlayIcon() {
-  return <CirclePlay size={17} strokeWidth={1.9} />;
-}
