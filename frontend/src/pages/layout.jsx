@@ -76,9 +76,13 @@ export default function Layout({ children }) {
   }, [navigate]);
 
   const displayName = profile?.name || profile?.nickname || profile?.username || 'Agrove user';
-  const displayRole = profile?.role
-    ? String(profile.role).replace(/[_-]+/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase())
-    : '';
+  const displayRole = profile?.role === 'admin'
+    ? 'Admin'
+    : profile?.role === 'farmer'
+      ? 'Farmer'
+      : profile?.role
+        ? String(profile.role).replace(/[_-]+/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase())
+        : '';
 
   useEffect(() => {
     function handleClickOutside(event) {

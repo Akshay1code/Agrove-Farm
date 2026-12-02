@@ -193,6 +193,20 @@ export default function MyFields() {
     );
   }
 
+  if (!farmData?._id) {
+    return (
+      <div className="mf mf--empty-page">
+        <header className="mf__head"><div><p className="mf__eyebrow">Farm Management</p><h1 className="ag-page-title mf__title">My Fields</h1><p className="ag-page-sub">Your registered fields will be organised here.</p></div></header>
+        <section className="mf__setup-empty ag-card">
+          <div className="mf__setup-icon"><Sprout size={34} strokeWidth={1.5} /></div>
+          <h2>Add your farm before adding fields</h2>
+          <p>Set up your farm first, then add fields with crop, soil, and planting details to start tracking your farmland.</p>
+          <NavLink to="/setup-farm" className="ag-btn ag-btn--primary">Add your farm <Plus size={16} /></NavLink>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="mf">
       {/* ── Header ─────────────────────────────────────────────────────── */}

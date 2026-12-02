@@ -81,6 +81,22 @@ const ACTIVITIES = [
 
 const getGreeting = (hour) => hour < 5 ? { text: 'A quiet night on the farm', Icon: MoonStar, note: 'Everything is ready for tomorrow.' } : hour < 12 ? { text: 'Good morning', Icon: Sunrise, note: 'A fresh start for the farm.' } : hour < 17 ? { text: 'Good afternoon', Icon: SunMedium, note: 'A steady day for thoughtful field work.' } : hour < 21 ? { text: 'Good evening', Icon: Sunset, note: 'Here is how the farm is winding down.' } : { text: 'Good night', Icon: MoonStar, note: 'The fields can rest while you do too.' };
 
+// Keep the dashboard display consistent when fields were saved with mixed units.
+// Values already in the selected unit are returned unchanged; all others are
+// converted through the unit catalogue's base factor.
+function normalizeAreaAnalytics(analyticsData, selectedUnit, groupedUnits) {
+  if (!analyticsData) return analyticsData;
+  const sourceUnit = analyticsData.unit || analyticsData.unitCode;
+  if (!selectedUnit || !sourceUnit || sourceUnit === selectedUnit) return analyticsData;
+  const convertArea = (value) => convertValue(value, sourceUnit, selectedUnit, groupedUnits, 'area');
+  return {
+    ...analyticsData,
+    totalArea: convertArea(analyticsData.totalArea),
+    cropByArea: (analyticsData.cropByArea || []).map((item) => ({ ...item, area: convertArea(item.area) })),
+    unit: selectedUnit,
+  };
+}
+
 export default function Dashboard() {
   const [profile, setProfile] = useState(null);
   const [analytics, setAnalytics] = useState(null);
@@ -129,17 +145,21 @@ export default function Dashboard() {
   const greeting = getGreeting(now.getHours());
   const GreetingIcon = greeting.Icon;
   const selectedFarm = farms.find((farm) => farm._id === selectedFarmId) || farms[0];
-  const cropByArea = analytics?.cropByArea || [];
+  const selectedAreaUnit = displayAreaUnit || analytics?.unit || getDefaultUnitCode(groupedUnits, 'area');
+  const displayAnalytics = normalizeAreaAnalytics(analytics, selectedAreaUnit, groupedUnits);
+  const cropByArea = displayAnalytics?.cropByArea || [];
   const yieldEntries = activities.filter((item) => Number(item.yieldKg) > 0);
   const totalYieldKg = yieldEntries.reduce((sum, item) => sum + Number(item.yieldKg), 0);
   const totalYield = convertValue(totalYieldKg, 'kg', activeMassCode, groupedUnits, 'mass');
   const averageYield = yieldEntries.length ? totalYield / yieldEntries.length : 0;
   const recentActivities = [...activities].sort((a, b) => new Date(b.createdAt || b.date) - new Date(a.createdAt || a.date)).slice(0, 5);
   const hasFieldData = Number(analytics?.fieldCount || 0) > 0;
-  const activeAreaUnitLabel = analytics?.unitName || analytics?.unit || '—';
-  const activeAreaUnitSymbol = analytics?.unitSymbol || analytics?.unit || '';
+  const isFreshAccount = farms.length === 0 && !hasFieldData && activities.length === 0;
+  const selectedAreaUnitObj = findUnit(groupedUnits, 'area', selectedAreaUnit);
+  const activeAreaUnitLabel = selectedAreaUnitObj?.name || displayAnalytics?.unitName || displayAnalytics?.unit || '—';
+  const activeAreaUnitSymbol = selectedAreaUnitObj?.symbol || displayAnalytics?.unitSymbol || displayAnalytics?.unit || '';
   const dashboardKpis = [
-    { label: 'Farmland Area', value: analytics?.totalArea ?? '—', unit: activeAreaUnitLabel, Icon: Mountain, foot: { text: hasFieldData ? 'Total across your registered fields' : 'Add a field to begin', tone: 'check' } },
+    { label: 'Farmland Area', value: displayAnalytics?.totalArea ?? '—', unit: activeAreaUnitLabel, Icon: Mountain, foot: { text: hasFieldData ? 'Total across your registered fields' : 'Add a field to begin', tone: 'check' } },
     { label: 'Managed Fields', value: analytics?.fieldCount ?? '—', unit: 'Parcels', Icon: Grid3x3, foot: { text: hasFieldData ? 'Saved in your farm records' : 'No fields registered yet', tone: 'dot' } },
     { label: 'Active Crops', value: cropByArea.length || '—', unit: 'Varieties', Icon: Sprout, foot: { text: hasFieldData ? 'From your field crop records' : 'Add a field to track crops', tone: 'leaf' } },
     { label: 'Daily Cost', value: analytics?.costAnalytics?.daily ?? '—', unit: '₹', Icon: IndianRupee, foot: { text: 'Recorded today', tone: 'dot' } },
@@ -168,21 +188,37 @@ export default function Dashboard() {
 
           <h1 className="db__title"><GreetingIcon size={28} strokeWidth={1.8} aria-hidden="true" /> {greeting.text}, {displayName}</h1>
           <p className="db__sub">
-            {greeting.note} Your farm activity and field records are summarized below.
+            {isFreshAccount
+              ? 'Let’s set up your farm first. Once your details are added, this space will turn into a simple view of everything that matters.'
+              : `${greeting.note} Your farm activity and field records are summarized below.`}
           </p>
         </div>
 
       </section>
 
-      <section className="db__farm-tabs" aria-label="Farm selection">
+      {!isFreshAccount && <section className="db__farm-tabs" aria-label="Farm selection">
         <FarmTabs farms={farms} />
-      </section>
+      </section>}
 
+      {!isFreshAccount && <div key={`weather-${selectedFarmId}`} className="db__farm-transition"><WeatherCard farmId={selectedFarmId} location={selectedFarm?.location} onCurrent={setWeatherCurrent} /></div>}
 
-      <div key={`weather-${selectedFarmId}`} className="db__farm-transition"><WeatherCard farmId={selectedFarmId} location={selectedFarm?.location} onCurrent={setWeatherCurrent} /></div>
+      {isFreshAccount && <section className="db__welcome ag-card">
+        <div className="db__welcome-art" aria-hidden="true"><Sprout size={34} strokeWidth={1.7} /></div>
+        <div className="db__welcome-copy">
+          <span className="ag-badge ag-badge--green">Your farm workspace</span>
+          <h2>Let’s get your farm ready</h2>
+          <p>Add a few details to unlock useful crop, cost, activity, and advisory insights. You can start small and build your records as you go.</p>
+          <NavLink to="/setup-farm" className="ag-btn ag-btn--primary">Start with farm details <ArrowRight size={16} /></NavLink>
+        </div>
+        <div className="db__welcome-steps" aria-label="Getting started steps">
+          <div className="db__welcome-step db__welcome-step--active"><span>1</span><div><strong>Add your farm</strong><small>Name and location help keep everything organised.</small></div></div>
+          <div className="db__welcome-step"><span>2</span><div><strong>Add your first field</strong><small>Capture area and crop details for better guidance.</small></div></div>
+          <div className="db__welcome-step"><span>3</span><div><strong>Record activity</strong><small>Track costs, work, and yield over time.</small></div></div>
+        </div>
+      </section>}
 
       {/* --------------------------------- KPIs ------------------------------- */}
-      <section key={`kpis-${selectedFarmId}`} className="db__kpi-groups db__farm-transition">
+      {!isFreshAccount && <section key={`kpis-${selectedFarmId}`} className="db__kpi-groups db__farm-transition">
         {[['Farm Overview', 'Land, fields and crop coverage', dashboardKpis.slice(0, 3)], ['Expense Overview', 'Recorded farm spending', dashboardKpis.slice(3)]].map(([title, subtitle, items]) => <article className="db__kpi-group ag-card" key={title}>
           <header className="db__kpi-group-head"><div><p className="db__kpi-group-title">{title}</p><p className="db__kpi-group-subtitle">{subtitle}</p></div></header>
           <div className="db__kpis">
@@ -209,25 +245,25 @@ export default function Dashboard() {
         ))}
           </div>
         </article>)}
-      </section>
+      </section>}
 
       {/* ---------------------------- middle two-up --------------------------- */}
-      {!hasFieldData && <section className="db__empty ag-card"><MapPinPlus size={24} /><div><h2>Create your farm and add field regions to start your analytics</h2><p>Your crop distribution, field totals, and farm insights will appear here after you register your first field.</p></div><NavLink to="/setup-farm" className="ag-btn ag-btn--primary">Start farm setup <ArrowRight size={16} /></NavLink></section>}
-      <section key={`grid-${selectedFarmId}`} className={`db__grid db__farm-transition${hasFieldData ? '' : ' db__grid--empty'}`}>
+      {!isFreshAccount && !hasFieldData && <section className="db__empty ag-card"><MapPinPlus size={24} /><div><h2>Create your farm and add field regions to start your analytics</h2><p>Your crop distribution, field totals, and farm insights will appear here after you register your first field.</p></div><NavLink to="/setup-farm" className="ag-btn ag-btn--primary">Start farm setup <ArrowRight size={16} /></NavLink></section>}
+      {!isFreshAccount && <section key={`grid-${selectedFarmId}`} className={`db__grid db__farm-transition${hasFieldData ? '' : ' db__grid--empty'}`}>
         {/* crop area distribution */}
         <article className="dist ag-card">
           <header className="panel__head">
             <div>
               <h2 className="panel__title">Crop Area Distribution</h2>
               <p className="panel__sub">
-                Allocation across {analytics?.totalArea ?? 0} cultivated {activeAreaUnitLabel.toLowerCase()}
+                Allocation across {displayAnalytics?.totalArea ?? 0} cultivated {activeAreaUnitLabel.toLowerCase()}
               </p>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               {areaUnits.length > 0 && (
                 <select
                   aria-label="Dashboard area unit"
-                  value={displayAreaUnit || analytics?.unit || ''}
+                  value={selectedAreaUnit}
                   onChange={(e) => setDisplayAreaUnit(e.target.value)}
                   style={{ border: '1px solid var(--ag-border, #d8e2dc)', borderRadius: 8, padding: '4px 8px', font: 'inherit', fontSize: '0.85rem', background: '#fff' }}
                 >
@@ -247,7 +283,7 @@ export default function Dashboard() {
                 <circle className="dist__donut-track" cx="50" cy="50" r="38" />
                 {(() => { let offset = 0; return cropByArea.map(({ name, area, percentage }, index) => { const segment = <circle key={name} className={`dist__donut-segment ${hoveredCrop?.name === name ? 'is-hovered' : ''}`} cx="50" cy="50" r="38" pathLength="100" stroke={chartColors[index % chartColors.length]} strokeDasharray={`${percentage} ${100 - percentage}`} strokeDashoffset={-offset} onMouseEnter={() => setHoveredCrop({ name, area, percentage })} onMouseLeave={() => setHoveredCrop(null)} />; offset += Number(percentage) || 0; return segment; }); })()}
               </svg>
-              <div className="dist__donut-center"><span>Cultivated Total</span><strong>{analytics?.totalArea ?? 0}</strong><small>{activeAreaUnitSymbol.toUpperCase()}</small></div>
+              <div className="dist__donut-center"><span>Cultivated Total</span><strong>{displayAnalytics?.totalArea ?? 0}</strong><small>{activeAreaUnitSymbol.toUpperCase()}</small></div>
               {hoveredCrop && <div className="dist__tooltip"><strong>{hoveredCrop.name}</strong><span>{hoveredCrop.percentage}% of cultivated area</span><small>{hoveredCrop.area} {activeAreaUnitLabel}</small></div>}
             </div>
           </div>
@@ -321,9 +357,9 @@ export default function Dashboard() {
             </li>}
           </ul>
         </article>
-      </section>
+      </section>}
 
-      <section className="yield-summary ag-card">
+      {!isFreshAccount && <section className="yield-summary ag-card">
         <header className="panel__head">
           <div><h2 className="panel__title">Yield Summary</h2><p className="panel__sub">Based on recorded harvest and activity entries</p></div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -345,10 +381,10 @@ export default function Dashboard() {
           <div><span>Yield Entries</span><strong>{yieldEntries.length || '—'}</strong></div>
           <div><span>Average per Entry</span><strong>{yieldEntries.length ? `${averageYield.toLocaleString('en-IN', { maximumFractionDigits: 2 })} ${activeMassObj?.symbol || activeMassCode}` : '—'}</strong></div>
         </div>
-      </section>
+      </section>}
 
       {/* ------------------------------- advisory ----------------------------- */}
-      <section className="adv ag-card">
+      {!isFreshAccount && <section className="adv ag-card">
         <span className="adv__icon">
           <Power size={20} strokeWidth={2} />
         </span>
@@ -370,7 +406,7 @@ export default function Dashboard() {
           View Advisory
           <ArrowRight size={17} strokeWidth={2.2} />
         </NavLink>
-      </section>
+      </section>}
     </div>
   );
 }
