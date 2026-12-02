@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import {
   ArrowRight,
@@ -102,6 +102,7 @@ function normalizeAreaAnalytics(analyticsData, selectedUnit, groupedUnits) {
 }
 
 export default function Dashboard() {
+  const navigate = useNavigate();
   const [profile, setProfile] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [activities, setActivities] = useState([]);
@@ -324,7 +325,7 @@ export default function Dashboard() {
                 ? `${yieldAmount} ${findUnit(groupedUnits, 'mass', yieldUnit)?.symbol || yieldUnit || ''}`
                 : (yieldKg > 0 ? `${convertValue(yieldKg, 'kg', activeMassCode, groupedUnits, 'mass').toLocaleString('en-IN', { maximumFractionDigits: 2 })} ${activeMassObj?.symbol || activeMassCode}` : '');
               return (
-              <li key={_id || `${title}-${index}`} className="rrow">
+              <li key={_id || `${title}-${index}`} className="rrow rrow--clickable" role="link" tabIndex="0" onClick={() => navigate('/activities')} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('/activities'); } }}>
                 <span className="ag-icon-tile rrow__icon">
                   <ClipboardPen size={18} strokeWidth={1.9} />
                 </span>

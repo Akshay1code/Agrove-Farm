@@ -372,6 +372,8 @@
   border-radius: var(--r-md);
   background: var(--surface-muted);
 }
+.rrow--clickable { cursor: pointer; transition: background .18s ease, transform .18s ease; }
+.rrow--clickable:hover, .rrow--clickable:focus-visible { background: var(--green-50, #eef8f1); outline: none; transform: translateY(-1px); }
 
 .rrow__icon {
   width: 36px;
