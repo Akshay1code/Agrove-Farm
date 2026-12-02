@@ -29,7 +29,7 @@ import { setSelectedFarmId } from '../services/farmContext';
 import FarmTabs from '../components/dashboard/FarmTabs';
 import { useFarmStore } from '../stores/farmStore';
 import { useUnitStore } from '../stores/unitStore';
-import { convertValue, findUnit, getDefaultUnitCode, getUnitsForCategory } from '../utils/unitConversion';
+import { convertValue, findUnit, formatMeasurement, getDefaultUnitCode, getUnitsForCategory } from '../utils/unitConversion';
 
 const KPIS = [
   {
@@ -87,8 +87,12 @@ const getGreeting = (hour) => hour < 5 ? { text: 'A quiet night on the farm', Ic
 function normalizeAreaAnalytics(analyticsData, selectedUnit, groupedUnits) {
   if (!analyticsData) return analyticsData;
   const sourceUnit = analyticsData.unit || analyticsData.unitCode;
-  if (!selectedUnit || !sourceUnit || sourceUnit === selectedUnit) return analyticsData;
-  const convertArea = (value) => convertValue(value, sourceUnit, selectedUnit, groupedUnits, 'area');
+  const convertArea = (value) => {
+    const converted = !selectedUnit || !sourceUnit || sourceUnit === selectedUnit
+      ? Number(value)
+      : convertValue(value, sourceUnit, selectedUnit, groupedUnits, 'area');
+    return Number(formatMeasurement(converted, 2));
+  };
   return {
     ...analyticsData,
     totalArea: convertArea(analyticsData.totalArea),
