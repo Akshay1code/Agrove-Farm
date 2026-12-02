@@ -28,6 +28,8 @@ import WeatherCard from '../components/WeatherCard';
 import { setSelectedFarmId } from '../services/farmContext';
 import FarmTabs from '../components/dashboard/FarmTabs';
 import { useFarmStore } from '../stores/farmStore';
+import { useUnitStore } from '../stores/unitStore';
+import { convertValue, findUnit, getDefaultUnitCode, getUnitsForCategory } from '../utils/unitConversion';
 
 const KPIS = [
   {
@@ -87,10 +89,20 @@ export default function Dashboard() {
   const [weatherCurrent, setWeatherCurrent] = useState(null);
   const [farms, setFarms] = useState([]);
   const [now, setNow] = useState(() => new Date());
+  const [displayAreaUnit, setDisplayAreaUnit] = useState('');
+  const [displayMassUnit, setDisplayMassUnit] = useState('');
   const selectedFarmId = useFarmStore((state) => state.selectedFarmId);
   const setSelectedFarmIdState = useFarmStore((state) => state.setSelectedFarmId);
+  const groupedUnits = useUnitStore((state) => state.grouped);
+  const loadUnits = useUnitStore((state) => state.loadUnits);
+  const areaUnits = getUnitsForCategory(groupedUnits, 'area');
+  const massUnits = getUnitsForCategory(groupedUnits, 'mass');
+  const defaultMassCode = getDefaultUnitCode(groupedUnits, 'mass');
+  const activeMassCode = displayMassUnit || defaultMassCode;
+  const activeMassObj = findUnit(groupedUnits, 'mass', activeMassCode);
 
   useEffect(() => {
+    loadUnits();
     authService.profile().then(setProfile).catch(() => {});
     farmService.listFarms()
       .then((data) => {
@@ -101,7 +113,7 @@ export default function Dashboard() {
         setSelectedFarmId(saved);
         return saved;
       })
-      .then((farmId) => Promise.all([analyticsService.cropByArea(farmId), taskService.getTasks()]))
+      .then((farmId) => Promise.all([analyticsService.cropByArea(farmId, displayAreaUnit), taskService.getTasks()]))
       .then(([analyticsData, taskData]) => { if (analyticsData?.payload) setAnalytics(analyticsData.payload); setActivities((taskData.result || []).map((item) => ({ ...item, title: item.type, description: item.notes, status: 'Recorded', createdAt: item.date }))); })
       .catch(() => {});
   }, []);
@@ -109,8 +121,8 @@ export default function Dashboard() {
   useEffect(() => {
     if (!selectedFarmId || !farms.length) return;
     setSelectedFarmId(selectedFarmId);
-    Promise.all([analyticsService.cropByArea(selectedFarmId), taskService.getTasks()]).then(([analyticsData, taskData]) => { if (analyticsData?.payload) setAnalytics(analyticsData.payload); setActivities((taskData.result || []).map((item) => ({ ...item, title: item.type, description: item.notes, status: 'Recorded', createdAt: item.date }))); }).catch(() => {});
-  }, [selectedFarmId]);
+    Promise.all([analyticsService.cropByArea(selectedFarmId, displayAreaUnit), taskService.getTasks()]).then(([analyticsData, taskData]) => { if (analyticsData?.payload) setAnalytics(analyticsData.payload); setActivities((taskData.result || []).map((item) => ({ ...item, title: item.type, description: item.notes, status: 'Recorded', createdAt: item.date }))); }).catch(() => {});
+  }, [selectedFarmId, displayAreaUnit]);
 
   const displayName = profile?.name || profile?.nickname || profile?.username || 'Farmer';
   useEffect(() => { const timer = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(timer); }, []);
@@ -119,12 +131,15 @@ export default function Dashboard() {
   const selectedFarm = farms.find((farm) => farm._id === selectedFarmId) || farms[0];
   const cropByArea = analytics?.cropByArea || [];
   const yieldEntries = activities.filter((item) => Number(item.yieldKg) > 0);
-  const totalYield = yieldEntries.reduce((sum, item) => sum + Number(item.yieldKg), 0);
+  const totalYieldKg = yieldEntries.reduce((sum, item) => sum + Number(item.yieldKg), 0);
+  const totalYield = convertValue(totalYieldKg, 'kg', activeMassCode, groupedUnits, 'mass');
   const averageYield = yieldEntries.length ? totalYield / yieldEntries.length : 0;
   const recentActivities = [...activities].sort((a, b) => new Date(b.createdAt || b.date) - new Date(a.createdAt || a.date)).slice(0, 5);
   const hasFieldData = Number(analytics?.fieldCount || 0) > 0;
+  const activeAreaUnitLabel = analytics?.unitName || analytics?.unit || '—';
+  const activeAreaUnitSymbol = analytics?.unitSymbol || analytics?.unit || '';
   const dashboardKpis = [
-    { label: 'Farmland Area', value: analytics?.totalArea ?? '—', unit: analytics?.unit || '—', Icon: Mountain, foot: { text: hasFieldData ? 'Total across your registered fields' : 'Add a field to begin', tone: 'check' } },
+    { label: 'Farmland Area', value: analytics?.totalArea ?? '—', unit: activeAreaUnitLabel, Icon: Mountain, foot: { text: hasFieldData ? 'Total across your registered fields' : 'Add a field to begin', tone: 'check' } },
     { label: 'Managed Fields', value: analytics?.fieldCount ?? '—', unit: 'Parcels', Icon: Grid3x3, foot: { text: hasFieldData ? 'Saved in your farm records' : 'No fields registered yet', tone: 'dot' } },
     { label: 'Active Crops', value: cropByArea.length || '—', unit: 'Varieties', Icon: Sprout, foot: { text: hasFieldData ? 'From your field crop records' : 'Add a field to track crops', tone: 'leaf' } },
     { label: 'Daily Cost', value: analytics?.costAnalytics?.daily ?? '—', unit: '₹', Icon: IndianRupee, foot: { text: 'Recorded today', tone: 'dot' } },
@@ -205,13 +220,25 @@ export default function Dashboard() {
             <div>
               <h2 className="panel__title">Crop Area Distribution</h2>
               <p className="panel__sub">
-                Allocation across {analytics?.totalArea ?? 0} cultivated acres
+                Allocation across {analytics?.totalArea ?? 0} cultivated {activeAreaUnitLabel.toLowerCase()}
               </p>
             </div>
-            <NavLink to="/fields" className="panel__link">
-              View All Fields
-              <ArrowRight size={15} strokeWidth={2.2} />
-            </NavLink>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              {areaUnits.length > 0 && (
+                <select
+                  aria-label="Dashboard area unit"
+                  value={displayAreaUnit || analytics?.unit || ''}
+                  onChange={(e) => setDisplayAreaUnit(e.target.value)}
+                  style={{ border: '1px solid var(--ag-border, #d8e2dc)', borderRadius: 8, padding: '4px 8px', font: 'inherit', fontSize: '0.85rem', background: '#fff' }}
+                >
+                  {areaUnits.map((u) => <option key={u.code} value={u.code}>{u.name}</option>)}
+                </select>
+              )}
+              <NavLink to="/fields" className="panel__link">
+                View All Fields
+                <ArrowRight size={15} strokeWidth={2.2} />
+              </NavLink>
+            </div>
           </header>
 
           <div className="dist__donut-wrap" role="img" aria-label="Crop percentage distribution">
@@ -220,8 +247,8 @@ export default function Dashboard() {
                 <circle className="dist__donut-track" cx="50" cy="50" r="38" />
                 {(() => { let offset = 0; return cropByArea.map(({ name, area, percentage }, index) => { const segment = <circle key={name} className={`dist__donut-segment ${hoveredCrop?.name === name ? 'is-hovered' : ''}`} cx="50" cy="50" r="38" pathLength="100" stroke={chartColors[index % chartColors.length]} strokeDasharray={`${percentage} ${100 - percentage}`} strokeDashoffset={-offset} onMouseEnter={() => setHoveredCrop({ name, area, percentage })} onMouseLeave={() => setHoveredCrop(null)} />; offset += Number(percentage) || 0; return segment; }); })()}
               </svg>
-              <div className="dist__donut-center"><span>Cultivated Total</span><strong>{analytics?.totalArea ?? 0}</strong><small>ACRES</small></div>
-              {hoveredCrop && <div className="dist__tooltip"><strong>{hoveredCrop.name}</strong><span>{hoveredCrop.percentage}% of cultivated area</span><small>{hoveredCrop.area} Acres</small></div>}
+              <div className="dist__donut-center"><span>Cultivated Total</span><strong>{analytics?.totalArea ?? 0}</strong><small>{activeAreaUnitSymbol.toUpperCase()}</small></div>
+              {hoveredCrop && <div className="dist__tooltip"><strong>{hoveredCrop.name}</strong><span>{hoveredCrop.percentage}% of cultivated area</span><small>{hoveredCrop.area} {activeAreaUnitLabel}</small></div>}
             </div>
           </div>
 
@@ -232,7 +259,7 @@ export default function Dashboard() {
                   <i style={{ background: chartColors[index % chartColors.length] }} aria-hidden="true" />
                   {name}
                 </p>
-                <strong className="legend__acres">{area} Acres</strong>
+                <strong className="legend__acres">{area} {activeAreaUnitSymbol || activeAreaUnitLabel}</strong>
               </div>
             ))}
           </div>
@@ -252,8 +279,12 @@ export default function Dashboard() {
           </header>
 
           <ul className="recent__list">
-            {recentActivities.length ? recentActivities.map(({ title, description, createdAt, dueDate, date, farmStage, yieldKg, totalExpense, field }) => (
-              <li key={title} className="rrow">
+            {recentActivities.length ? recentActivities.map(({ _id, title, description, createdAt, dueDate, date, farmStage, yieldKg, yieldAmount, yieldUnit, totalExpense, field }, index) => {
+              const displayYield = yieldAmount > 0
+                ? `${yieldAmount} ${findUnit(groupedUnits, 'mass', yieldUnit)?.symbol || yieldUnit || ''}`
+                : (yieldKg > 0 ? `${convertValue(yieldKg, 'kg', activeMassCode, groupedUnits, 'mass').toLocaleString('en-IN', { maximumFractionDigits: 2 })} ${activeMassObj?.symbol || activeMassCode}` : '');
+              return (
+              <li key={_id || `${title}-${index}`} className="rrow">
                 <span className="ag-icon-tile rrow__icon">
                   <ClipboardPen size={18} strokeWidth={1.9} />
                 </span>
@@ -265,10 +296,11 @@ export default function Dashboard() {
                   </div>
                   <p className="rrow__where">{field?.fieldName || 'Field activity'}{farmStage ? ` · ${farmStage}` : ''}</p>
                   {description && <p className="rrow__note">{description}</p>}
-                  {(yieldKg > 0 || totalExpense > 0) && <p className="rrow__metrics">{yieldKg > 0 ? `Yield: ${yieldKg} kg` : ''}{yieldKg > 0 && totalExpense > 0 ? ' · ' : ''}{totalExpense > 0 ? `Cost: ₹${totalExpense}` : ''}</p>}
+                  {(yieldKg > 0 || totalExpense > 0) && <p className="rrow__metrics">{displayYield ? `Yield: ${displayYield}` : ''}{displayYield && totalExpense > 0 ? ' · ' : ''}{totalExpense > 0 ? `Cost: ₹${totalExpense}` : ''}</p>}
                 </div>
               </li>
-            )) : (
+              );
+            }) : (
               <li className="rrow rrow--empty">
                 <div className="rrow__body">
                   <h3 className="rrow__title">No activities recorded</h3>
@@ -292,11 +324,26 @@ export default function Dashboard() {
       </section>
 
       <section className="yield-summary ag-card">
-        <header className="panel__head"><div><h2 className="panel__title">Yield Summary</h2><p className="panel__sub">Based on recorded harvest and activity entries</p></div><NavLink to="/activities" className="panel__link">View Activity Log <ArrowRight size={15} strokeWidth={2.2} /></NavLink></header>
+        <header className="panel__head">
+          <div><h2 className="panel__title">Yield Summary</h2><p className="panel__sub">Based on recorded harvest and activity entries</p></div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            {massUnits.length > 0 && (
+              <select
+                aria-label="Yield display unit"
+                value={activeMassCode}
+                onChange={(e) => setDisplayMassUnit(e.target.value)}
+                style={{ border: '1px solid var(--ag-border, #d8e2dc)', borderRadius: 8, padding: '4px 8px', font: 'inherit', fontSize: '0.85rem', background: '#fff' }}
+              >
+                {massUnits.map((u) => <option key={u.code} value={u.code}>{u.name} ({u.symbol})</option>)}
+              </select>
+            )}
+            <NavLink to="/activities" className="panel__link">View Activity Log <ArrowRight size={15} strokeWidth={2.2} /></NavLink>
+          </div>
+        </header>
         <div className="yield-summary__grid">
-          <div><span>Total Yield</span><strong>{yieldEntries.length ? `${totalYield.toLocaleString('en-IN', { maximumFractionDigits: 2 })} kg` : '—'}</strong></div>
+          <div><span>Total Yield</span><strong>{yieldEntries.length ? `${totalYield.toLocaleString('en-IN', { maximumFractionDigits: 2 })} ${activeMassObj?.symbol || activeMassCode}` : '—'}</strong></div>
           <div><span>Yield Entries</span><strong>{yieldEntries.length || '—'}</strong></div>
-          <div><span>Average per Entry</span><strong>{yieldEntries.length ? `${averageYield.toLocaleString('en-IN', { maximumFractionDigits: 2 })} kg` : '—'}</strong></div>
+          <div><span>Average per Entry</span><strong>{yieldEntries.length ? `${averageYield.toLocaleString('en-IN', { maximumFractionDigits: 2 })} ${activeMassObj?.symbol || activeMassCode}` : '—'}</strong></div>
         </div>
       </section>
 

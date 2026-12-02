@@ -76,6 +76,9 @@ export default function Layout({ children }) {
   }, [navigate]);
 
   const displayName = profile?.name || profile?.nickname || profile?.username || 'Agrove user';
+  const displayRole = profile?.role
+    ? String(profile.role).replace(/[_-]+/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase())
+    : '';
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -210,7 +213,7 @@ export default function Layout({ children }) {
 
                 <span className="tb__usertext">
                   <strong>{displayName}</strong>
-                  <small>Farm operator</small>
+                  <small>{displayRole}</small>
                 </span>
 
                 <ChevronDown

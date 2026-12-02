@@ -21,6 +21,8 @@ const taskSchema = new mongoose.Schema({
     date: { type: Date, required: true },
     notes: { type: String, trim: true, default: "" },
     yieldKg: { type: Number, min: 0 },
+    yieldAmount: { type: Number, min: 0 },
+    yieldUnit: { type: String, trim: true },
     farmStage: { type: String, trim: true, default: '' },
     wateringMethod: { type: String, trim: true, default: '' },
     waterQuantity: { type: String, trim: true, default: '' },

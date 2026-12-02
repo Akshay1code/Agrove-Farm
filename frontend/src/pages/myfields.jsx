@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { farmService } from '../services/farmService';
+import { useUnitStore } from '../stores/unitStore';
+import { convertValue, findUnit, formatMeasurement, getDefaultUnitCode, getUnitsForCategory } from '../utils/unitConversion';
 import '../styles/myfields.css';
 
 const CROP_STAGES = [
@@ -38,15 +40,15 @@ function stageStatus(stage) {
 }
 
 /** Turn a field document into the shape the card UI expects */
-function normaliseField(f) {
+function normaliseField(f, defaultAreaUnit = '') {
   return {
     id: f._id,
     name: f.fieldName,
     crops: f.mainCrops,
     crop: f.mainCrops.join(', '),
     soil: f.soilType,
-    acres: String(f.fieldArea),
-    areaUnit: f.areaUnit || 'acres',
+    area: Number(f.fieldArea),
+    areaUnit: f.areaUnit || defaultAreaUnit,
     waterAvailability: f.waterAvailability,
     plantingDate: f.plantingDate,
     currentCropStage: f.currentCropStage,
@@ -58,7 +60,7 @@ function normaliseField(f) {
 const EMPTY_FORM = {
   fieldName: '',
   fieldArea: '',
-  areaUnit: 'hectares',
+  areaUnit: '',
   mainCrops: '',
   soilType: '',
   waterAvailability: '',
@@ -82,7 +84,14 @@ export default function MyFields() {
   const [savingFarm, setSavingFarm] = useState(false);
   const [showFieldMap, setShowFieldMap] = useState(false);
   const [selectedField, setSelectedField] = useState(null);
+  const [displayUnit, setDisplayUnit] = useState('');
   const location = useLocation();
+  const groupedUnits = useUnitStore((state) => state.grouped);
+  const loadUnits = useUnitStore((state) => state.loadUnits);
+  const areaUnits = getUnitsForCategory(groupedUnits, 'area');
+  const defaultAreaUnit = getDefaultUnitCode(groupedUnits, 'area');
+  const activeDisplayUnit = displayUnit || defaultAreaUnit;
+  const displayUnitObj = findUnit(groupedUnits, 'area', activeDisplayUnit);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -94,10 +103,13 @@ export default function MyFields() {
   useEffect(() => {
     (async () => {
       try {
-        const data = await farmService.getFarm();
+        const [grouped, data] = await Promise.all([loadUnits(), farmService.getFarm()]);
+        const defUnit = getDefaultUnitCode(grouped, 'area');
+        setDisplayUnit((prev) => prev || defUnit);
+        setForm((prev) => (prev.areaUnit ? prev : { ...prev, areaUnit: defUnit }));
         setFarmData(data.result);
         if (data.result?.fields) {
-          setFields(data.result.fields.map(normaliseField));
+          setFields(data.result.fields.map((f) => normaliseField(f, defUnit)));
         }
       } catch (err) {
         toast.error(err.message || 'Could not load farm data');
@@ -105,16 +117,19 @@ export default function MyFields() {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [loadUnits]);
 
   /* ─── Derived tab list from actual crop names ──────────────────────────── */
   const filteredFields = useMemo(() => {
     return fields;
   }, [fields]);
 
-  const totalAcres = useMemo(
-    () => fields.reduce((sum, f) => sum + parseFloat(f.acres || 0), 0).toFixed(1),
-    [fields]
+  const totalDisplayArea = useMemo(
+    () => formatMeasurement(
+      fields.reduce((sum, f) => sum + convertValue(f.area, f.areaUnit, activeDisplayUnit, groupedUnits, 'area'), 0),
+      2
+    ),
+    [fields, activeDisplayUnit, groupedUnits]
   );
 
   /* ─── Add field ────────────────────────────────────────────────────────── */
@@ -139,10 +154,10 @@ export default function MyFields() {
       }
       const res = editingField ? await farmService.updateField(editingField.id, payload) : await farmService.addField(payload);
       const updated = res.result?.fields ?? [];
-      setFields(updated.map(normaliseField));
+      setFields(updated.map((f) => normaliseField(f, defaultAreaUnit)));
       toast.success(editingField ? 'Field updated successfully!' : 'Field added successfully!');
       setShowModal(false);
-      setForm(EMPTY_FORM);
+      setForm({ ...EMPTY_FORM, areaUnit: defaultAreaUnit });
       setPhotoFile(null);
       setEditingField(null);
     } catch (err) {
@@ -151,13 +166,13 @@ export default function MyFields() {
       setSaving(false);
     }
   };
-  const openEditField = (field) => { setEditingField(field); setForm({ fieldName: field.name, fieldArea: field.acres, areaUnit: field.areaUnit, mainCrops: field.crops.join(', '), soilType: field.soil, waterAvailability: field.waterAvailability, plantingDate: String(field.plantingDate).slice(0, 10), currentCropStage: field.currentCropStage }); setShowModal(true); };
+  const openEditField = (field) => { setEditingField(field); setForm({ fieldName: field.name, fieldArea: String(field.area), areaUnit: field.areaUnit || defaultAreaUnit, mainCrops: field.crops.join(', '), soilType: field.soil, waterAvailability: field.waterAvailability, plantingDate: String(field.plantingDate).slice(0, 10), currentCropStage: field.currentCropStage }); setShowModal(true); };
 
   const handleDeleteField = async (field) => {
     if (!window.confirm(`Delete ${field.name}?`)) return;
     try {
       const res = await farmService.deleteField(field.id);
-      setFields((res.result?.fields || []).map(normaliseField));
+      setFields((res.result?.fields || []).map((f) => normaliseField(f, defaultAreaUnit)));
       toast.success('Field deleted successfully.');
     } catch (err) { toast.error(err.message || 'Failed to delete field'); }
   };
@@ -203,12 +218,22 @@ export default function MyFields() {
           </button>
           <span className="mf__acres">
             <Layers size={16} strokeWidth={2} />
-            <strong>{totalAcres}</strong> Total Acres
+            <strong>{totalDisplayArea}</strong> Total {displayUnitObj?.name || activeDisplayUnit}
+            {areaUnits.length > 0 && (
+              <select
+                aria-label="Display area unit"
+                value={activeDisplayUnit}
+                onChange={(e) => setDisplayUnit(e.target.value)}
+                style={{ marginLeft: 8, border: 'none', background: 'transparent', font: 'inherit', fontWeight: 600, color: 'inherit', cursor: 'pointer' }}
+              >
+                {areaUnits.map((u) => <option key={u.code} value={u.code}>{u.name}</option>)}
+              </select>
+            )}
           </span>
           <button
             type="button"
             className="ag-btn ag-btn--primary mf__add"
-            onClick={() => setShowModal(true)}
+            onClick={() => { setEditingField(null); setForm({ ...EMPTY_FORM, areaUnit: defaultAreaUnit }); setShowModal(true); }}
           >
             <Plus size={17} strokeWidth={2.4} />
             Add Field
@@ -218,7 +243,7 @@ export default function MyFields() {
       </header>
 
       {/* ── Filter bar ─────────────────────────────────────────────────── */}
-      <section className="mf__farm ag-card"><div className="mf__farmicon"><MapPin size={21} /></div><div className="mf__farmcopy"><p className="mf__farmlabel">Your farmland</p><h2>{farmData?.farmName || 'My Farm'}</h2><p>{farmData?.location || 'Add your farm location'} · {fields.length} field{fields.length === 1 ? '' : 's'} registered · {totalAcres} total {fields[0]?.areaUnit || 'hectares'}</p></div><div className="mf__farmfields">{fields.slice(0, 4).map((field, index) => <span key={field.id}><b>{index + 1}</b>{field.name}</span>)}{fields.length > 4 && <span>+{fields.length - 4} more</span>}</div><button type="button" className="ag-btn ag-btn--white" onClick={handleEditFarm}>Edit Farm</button></section>
+      <section className="mf__farm ag-card"><div className="mf__farmicon"><MapPin size={21} /></div><div className="mf__farmcopy"><p className="mf__farmlabel">Your farmland</p><h2>{farmData?.farmName || 'My Farm'}</h2><p>{farmData?.location || 'Add your farm location'} · {fields.length} field{fields.length === 1 ? '' : 's'} registered · {totalDisplayArea} total {displayUnitObj?.name || activeDisplayUnit}</p></div><div className="mf__farmfields">{fields.slice(0, 4).map((field, index) => <span key={field.id}><b>{index + 1}</b>{field.name}</span>)}{fields.length > 4 && <span>+{fields.length - 4} more</span>}</div><button type="button" className="ag-btn ag-btn--white" onClick={handleEditFarm}>Edit Farm</button></section>
 
       {/* ── Grid ───────────────────────────────────────────────────────── */}
       <section className="mf__grid">
@@ -235,7 +260,7 @@ export default function MyFields() {
               </span>
             </figure>
 
-            <div className="fcd__acres"><strong>{field.acres}</strong> {field.areaUnit}</div>
+            <div className="fcd__acres"><strong>{formatMeasurement(convertValue(field.area, field.areaUnit, activeDisplayUnit, groupedUnits, 'area'), 2)}</strong> {displayUnitObj?.name || activeDisplayUnit}</div>
 
             <div className="fcd__body">
               <header className="fcd__head">
@@ -311,7 +336,7 @@ export default function MyFields() {
 
       {/* ── Add Field Modal ─────────────────────────────────────────────── */}
       {showFarmEditor && <div className="mf__modal-backdrop" onClick={() => setShowFarmEditor(false)}><form className="mf__modal farm-editor" onSubmit={saveFarm} onClick={(event) => event.stopPropagation()}><h2 className="mf__modal-title">Edit Farm Details</h2><label className="mf__field"><span>Farm name *</span><input value={farmForm.farmName} onChange={(event) => setFarmForm({ ...farmForm, farmName: event.target.value })} /></label><label className="mf__field"><span>Farm location</span><input value={farmForm.location} onChange={(event) => setFarmForm({ ...farmForm, location: event.target.value })} placeholder="District, state or village" /></label><div className="mf__modal-actions"><button type="button" className="ag-btn ag-btn--ghost" onClick={() => setShowFarmEditor(false)}>Cancel</button><button type="submit" className="ag-btn ag-btn--primary" disabled={savingFarm}>{savingFarm ? 'Saving…' : 'Save Farm Details'}</button></div></form></div>}
-      {showFieldMap && <div className="mf__modal-backdrop" onClick={() => setShowFieldMap(false)}><section className="mf__modal field-map-modal" onClick={(event) => event.stopPropagation()}><div className="mf__modal-title-row"><h2 className="mf__modal-title">Field Map</h2><button type="button" className="mf__close" onClick={() => setShowFieldMap(false)} aria-label="Close field map">×</button></div><p className="mf__modal-sub">{farmData?.farmName || 'Your farm'} · {fields.length} registered field{fields.length === 1 ? '' : 's'}</p><div className="field-map-modal__grid">{fields.map((field) => <article key={field.id} className="field-map-modal__item"><div><strong>{field.name}</strong><span>{field.acres} {field.areaUnit} · {field.crop}</span></div><em>{field.currentCropStage}</em></article>)}{!fields.length && <p>No fields added yet.</p>}</div></section></div>}
+      {showFieldMap && <div className="mf__modal-backdrop" onClick={() => setShowFieldMap(false)}><section className="mf__modal field-map-modal" onClick={(event) => event.stopPropagation()}><div className="mf__modal-title-row"><h2 className="mf__modal-title">Field Map</h2><button type="button" className="mf__close" onClick={() => setShowFieldMap(false)} aria-label="Close field map">×</button></div><p className="mf__modal-sub">{farmData?.farmName || 'Your farm'} · {fields.length} registered field{fields.length === 1 ? '' : 's'}</p><div className="field-map-modal__grid">{fields.map((field) => <article key={field.id} className="field-map-modal__item"><div><strong>{field.name}</strong><span>{formatMeasurement(convertValue(field.area, field.areaUnit, activeDisplayUnit, groupedUnits, 'area'), 2)} {displayUnitObj?.symbol || activeDisplayUnit} · {field.crop}</span></div><em>{field.currentCropStage}</em></article>)}{!fields.length && <p>No fields added yet.</p>}</div></section></div>}
       {selectedField && (
         <div className="mf__modal-backdrop" onClick={() => setSelectedField(null)}>
           <section className="mf__modal field-detail-modal" role="dialog" aria-modal="true" aria-labelledby="field-detail-title" onClick={(event) => event.stopPropagation()}>
@@ -323,7 +348,17 @@ export default function MyFields() {
               <button type="button" className="mf__close" onClick={() => setSelectedField(null)} aria-label="Close field details">×</button>
             </div>
             <div className="field-detail-grid">
-              <div><span>Area</span><strong>{selectedField.acres} {selectedField.areaUnit}</strong></div>
+              <div>
+                <span>Area</span>
+                <strong>
+                  {formatMeasurement(convertValue(selectedField.area, selectedField.areaUnit, activeDisplayUnit, groupedUnits, 'area'), 4)} {displayUnitObj?.name || activeDisplayUnit}
+                  {selectedField.areaUnit !== activeDisplayUnit && (
+                    <small style={{ display: 'block', fontWeight: 400, opacity: 0.75 }}>
+                      Stored: {selectedField.area} {findUnit(groupedUnits, 'area', selectedField.areaUnit)?.name || selectedField.areaUnit}
+                    </small>
+                  )}
+                </strong>
+              </div>
               <div><span>Crop</span><strong>{selectedField.crop}</strong></div>
               <div><span>Soil type</span><strong>{selectedField.soil}</strong></div>
               <div><span>Water availability</span><strong>{selectedField.waterAvailability}</strong></div>
@@ -374,8 +409,9 @@ export default function MyFields() {
                     value={form.areaUnit}
                     onChange={e => setForm(p => ({ ...p, areaUnit: e.target.value }))}
                   >
-                    <option value="hectares">Hectares</option>
-                    <option value="acres">Acres</option>
+                    {areaUnits.map((u) => (
+                      <option key={u.code} value={u.code}>{u.name}</option>
+                    ))}
                   </select>
                 </label>
 
@@ -441,7 +477,7 @@ export default function MyFields() {
                 <button
                   type="button"
                   className="ag-btn ag-btn--ghost"
-                  onClick={() => { setShowModal(false); setForm(EMPTY_FORM); }}
+                  onClick={() => { setShowModal(false); setEditingField(null); setForm({ ...EMPTY_FORM, areaUnit: defaultAreaUnit }); }}
                 >
                   Cancel
                 </button>
@@ -451,7 +487,7 @@ export default function MyFields() {
                   disabled={saving}
                 >
                   {saving ? <Loader2 size={16} className="mf__spinner" /> : <Plus size={16} />}
-                  {saving ? 'Saving…' : 'Add Field'}
+                  {saving ? 'Saving…' : (editingField ? 'Save Changes' : 'Add Field')}
                 </button>
               </div>
             </form>

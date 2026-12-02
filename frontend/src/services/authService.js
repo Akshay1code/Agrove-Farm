@@ -1,5 +1,7 @@
 import { apiRequest, resolveApiUrl } from './apiClient';
 import { authState } from '../stores/authStore';
+import { useFarmStore } from '../stores/farmStore';
+import { useUnitStore } from '../stores/unitStore';
 
 const API_BASE_URL = resolveApiUrl('/farm/auth');
 
@@ -46,7 +48,11 @@ export const authService = {
     }
 
     // Backend returns { token: <accessToken> } — persist for further requests
-    if (data.token) tokenStore.set(data.token);
+    if (data.token) {
+      useFarmStore.getState().setSelectedFarmId('');
+      useUnitStore.getState().resetUnits();
+      tokenStore.set(data.token);
+    }
 
     return data;
   },
@@ -108,6 +114,8 @@ export const authService = {
       });
     } finally {
       tokenStore.clear();
+      useFarmStore.getState().setSelectedFarmId('');
+      useUnitStore.getState().resetUnits();
     }
   },
 };

@@ -24,7 +24,7 @@ const fieldSchema = new mongoose.Schema({
     },
     areaUnit: {
         type: String,
-        enum: ["hectares", "acres"],
+        trim: true,
         default: "hectares"
     },
     mainCrops: {

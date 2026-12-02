@@ -17,6 +17,9 @@ const connectDB = async () => {
             console.log('Removed legacy unique farm user index');
         }
 
+        const { ensureDefaultUnits } = require("../services/measurementUnit.service");
+        await ensureDefaultUnits();
+
         console.log(`MongoDB connected: ${mongoose.connection.name}`);
     } catch (error) {
         console.error("MongoDB connection failed:", error.message);

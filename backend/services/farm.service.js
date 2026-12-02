@@ -3,6 +3,7 @@ let Farm = require('../models/farm.model')
 let Task = require('../models/task.model')
 const cloudinary = require('./cloudinary.service.js')
 const AppError = require("../utils/AppError");
+const measurementUnitService = require("./measurementUnit.service");
 
 let normalizeCrops = (mainCrops) => {
     if (Array.isArray(mainCrops)) {
@@ -14,17 +15,24 @@ let normalizeCrops = (mainCrops) => {
     return [];
 }
 
-let buildFieldPayload = (data) => {
+let buildFieldPayload = async (data) => {
     let { fieldName, fieldArea, areaUnit, mainCrops, soilType, waterAvailability, plantingDate, currentCropStage, photoUrl, location } = data || {};
 
     if (!fieldName || fieldArea === undefined || !mainCrops || !soilType || !waterAvailability || !plantingDate || !currentCropStage) {
         throw new AppError("fieldName, fieldArea, mainCrops, soilType, waterAvailability, plantingDate and currentCropStage are all required", 400);
     }
 
+    const numericArea = Number(fieldArea);
+    if (!Number.isFinite(numericArea) || numericArea <= 0) {
+        throw new AppError("fieldArea must be a positive number", 400);
+    }
+
+    const resolvedUnit = await measurementUnitService.resolveUnit("area", areaUnit);
+
     return {
         fieldName,
-        fieldArea,
-        areaUnit: areaUnit || "hectares",
+        fieldArea: numericArea,
+        areaUnit: resolvedUnit.code,
         mainCrops: normalizeCrops(mainCrops),
         soilType,
         waterAvailability,
@@ -47,7 +55,7 @@ let setupFarmService = async (data, userId) => {
         if (!Array.isArray(data.fields)) {
             throw new AppError("fields must be an array", 400);
         }
-        fieldPayloads = data.fields.map(field => buildFieldPayload(field));
+        fieldPayloads = await Promise.all(data.fields.map(field => buildFieldPayload(field)));
     }
 
     let farm = new Farm({
@@ -86,7 +94,7 @@ let addFieldService = async (data, userId, farmId) => {
         farm = new Farm({ user: userId, farm_id: crypto.randomUUID(), farmName: "My Farm", fields: [] });
     }
 
-    let fieldPayload = buildFieldPayload(data);
+    let fieldPayload = await buildFieldPayload(data);
     farm.fields.push(fieldPayload);
 
     try {
@@ -105,7 +113,7 @@ let updateFieldService = async (fieldId, data, userId, farmId) => {
     let farm = await Farm.findOne({ user: userId, ...(farmId ? { _id: farmId } : {}) });
     let field = farm?.fields.id(fieldId);
     if (!field) throw new AppError('Field not found', 404);
-    Object.assign(field, buildFieldPayload({ ...field.toObject(), ...data }));
+    Object.assign(field, await buildFieldPayload({ ...field.toObject(), ...data }));
     await farm.save();
     return farm;
 }
@@ -127,7 +135,7 @@ let deleteFarmService = async (userId, farmId) => {
     if (!farm) throw new AppError('Farm not found', 404);
     const imageIds = [farm.photoPublicId, ...farm.fields.map((field) => field.photoPublicId)].filter(Boolean);
     await Farm.deleteOne({ _id: farm._id });
-    await Task.deleteMany({ user: userId });
+    await Task.deleteMany({ user: userId, farm: farm._id });
     await Promise.all(imageIds.map((publicId) => cloudinary.deleteImage(publicId).catch(() => {})));
     return farm;
 }
