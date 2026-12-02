@@ -24,6 +24,21 @@ const activityTypeMatches = (value, filter) => {
   if (selected === 'harvesting' && actual === 'harvest') return true;
   return false;
 };
+const toFormActivityType = (value) => {
+  const normalized = normalizeActivityType(value);
+  const aliases = {
+    landpreparation: 'landPreparation',
+    sowing: 'sowing',
+    sowingplanting: 'sowing',
+    irrigation: 'irrigation',
+    fertiliser: 'fertiliser',
+    fertilizer: 'fertiliser',
+    pesticide: 'pesticide',
+    harvest: 'harvest',
+    harvesting: 'harvest',
+  };
+  return aliases[normalized] || 'irrigation';
+};
 
 function DetailFields({ type, details, setDetails, groupedUnits }) {
   const update = (key, value) => setDetails({ ...details, [key]: value });
@@ -114,7 +129,7 @@ export default function Records() {
         details.unit = item.yieldUnit || defaultMassUnit;
       }
     }
-    setForm({ type: item.type, farmStage: item.farmStage || STAGES[0], field: item.field?._id || item.field, date: new Date(item.date).toISOString().slice(0, 10), notes: item.notes || '', details, expenses: item.expenses || [] });
+    setForm({ type: toFormActivityType(item.type), farmStage: item.farmStage || STAGES[0], field: item.field?._id || item.field, date: new Date(item.date).toISOString().slice(0, 10), notes: item.notes || '', details, expenses: item.expenses || [] });
     setOpen(true);
   };
   const remove = async (id) => { if (!window.confirm('Delete this activity?')) return; try { await taskService.deleteTask(id); toast.success('Activity deleted.'); await load(); } catch (error) { toast.error(error.message || 'Unable to delete activity'); } };
