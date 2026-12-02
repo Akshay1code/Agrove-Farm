@@ -15,6 +15,15 @@ const LABELS = { all: 'All Activities', landPreparation: 'Land Preparation', sow
 const PERIOD_LABELS = { all: 'All Time', daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly' };
 const CATEGORIES = ['Seeds', 'Fertilisers', 'Pesticides', 'Labour', 'Machinery Rental', 'Fuel / Diesel', 'Electricity', 'Irrigation', 'Transportation', 'Packaging', 'Maintenance', 'Other'];
 const emptyForm = () => ({ type: 'irrigation', field: '', date: new Date().toISOString().slice(0, 10), notes: '', details: {}, expenses: [] });
+const normalizeActivityType = (value) => String(value || '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[\s_-]+/g, '');
+const activityTypeMatches = (value, filter) => {
+  const actual = normalizeActivityType(value);
+  const selected = normalizeActivityType(filter);
+  if (actual === selected) return true;
+  if (selected === 'harvest' && actual === 'harvesting') return true;
+  if (selected === 'harvesting' && actual === 'harvest') return true;
+  return false;
+};
 
 function DetailFields({ type, details, setDetails, groupedUnits }) {
   const update = (key, value) => setDetails({ ...details, [key]: value });
@@ -62,7 +71,7 @@ export default function Records() {
   const load = async () => { try { const [, tasks, farm] = await Promise.all([loadUnits(), taskService.getTasks(), farmService.getFarm()]); setActivities(tasks.result || []); setHasFarm(Boolean(farm.result?._id)); const nextFields = farm.result?.fields || []; setFields(nextFields); if (!form.field && nextFields[0]) setForm((current) => ({ ...current, field: nextFields[0]._id })); } catch (error) { toast.error(error.message || 'Unable to load activities'); } };
   useEffect(() => { load(); }, []);
   useEffect(() => { if (new URLSearchParams(location.search).get('new') === '1') setOpen(true); }, [location.search]);
-  const rows = useMemo(() => activities.filter((item) => { const date = new Date(item.date); const now = new Date(); const start = new Date(now); if (period === 'daily') start.setHours(0, 0, 0, 0); if (period === 'weekly') { start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - 6); } if (period === 'monthly') { start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - 29); } if (period === 'yearly') { start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - 364); } const periodMatch = period === 'all' || (date >= start && date <= now); const typeMatch = kind === 'all' || item.type === kind; return periodMatch && typeMatch && (!query.trim() || `${item.type} ${item.notes} ${item.field?.fieldName}`.toLowerCase().includes(query.trim().toLowerCase())); }), [activities, kind, query, period]);
+  const rows = useMemo(() => activities.filter((item) => { const date = new Date(item.date); const now = new Date(); const start = new Date(now); if (period === 'daily') start.setHours(0, 0, 0, 0); if (period === 'weekly') { start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - 6); } if (period === 'monthly') { start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - 29); } if (period === 'yearly') { start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - 364); } const periodMatch = period === 'all' || (date >= start && date <= now); const typeMatch = kind === 'all' || activityTypeMatches(item.type, kind); return periodMatch && typeMatch && (!query.trim() || `${item.type} ${item.notes} ${item.field?.fieldName}`.toLowerCase().includes(query.trim().toLowerCase())); }), [activities, kind, query, period]);
   const submit = async (event) => {
     event.preventDefault();
     if (saving) return;
